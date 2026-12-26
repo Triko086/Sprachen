@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vokabeln">
+<meta name="theme-color" content="#14213d">
+<title>Vokabel-Trainer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="claude:search" content="Interaktiver Vokabeltrainer für Englisch auf C2-Niveau, Business Englisch, Spanisch und Niederländisch von A1 bis C2. Man lernt neue Wörter mit Beispielsatz, wählt aus, tippt ein, füllt Lücken und wiederholt nach einem berechneten Zeitplan; dazu Aussprache, Fehlerliste und Lexikon. Schlichte, mobile Oberfläche. Auch bekannt als Karteikarten-App, Flashcards oder Spaced-Repetition-Trainer.">
+<style>
+:root{color-scheme:light;--bg:#f4f5f7;--card:#fff;--ink:#16181d;--mute:#626a77;--line:#e3e5ea;--acc:#1f4fd1;--acc-ink:#fff;--ok:#16803c;--ok-bg:#e6f4ea;--bad:#c42b2b;--bad-bg:#fbeaea;--mid:#8a5a00;--mid-bg:#fdf3dc;--chip:#eceef2}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1115;--card:#1a1d23;--ink:#eef0f3;--mute:#9aa1ad;--line:#2b2f37;--acc:#5b8cff;--acc-ink:#0b0d10;--ok:#4cc477;--ok-bg:#15301f;--bad:#ff7b7b;--bad-bg:#3a1a1a;--mid:#f0bf5a;--mid-bg:#352a12;--chip:#252932}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1115;--card:#1a1d23;--ink:#eef0f3;--mute:#9aa1ad;--line:#2b2f37;--acc:#5b8cff;--acc-ink:#0b0d10;--ok:#4cc477;--ok-bg:#15301f;--bad:#ff7b7b;--bad-bg:#3a1a1a;--mid:#f0bf5a;--mid-bg:#352a12;--chip:#252932}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-wrap:break-word}
+button{font-family:inherit;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:26px;margin:8px 0 4px;letter-spacing:-.01em}
+h2{font-size:15px;color:var(--mute);margin:24px 0 8px;font-weight:600}
+.sub{color:var(--mute);margin:0 0 8px;font-size:14px}
+.seg{display:grid;gap:8px}.c2{grid-template-columns:repeat(2,1fr)}.c4{grid-template-columns:repeat(4,1fr)}
+.opt{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:11px 8px;min-height:44px;text-align:center;font-size:14px;cursor:pointer;color:var(--ink)}
+.opt b{display:block;font-size:15px}.opt small{color:var(--mute);font-size:13px}
+.opt.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.topic{margin-top:14px}.topic .opt{padding:13px 8px}.topic .opt b{font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--chip);border:0;border-radius:999px;padding:10px 14px;min-height:44px;font-size:14px;cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--acc);color:var(--acc-ink)}
+.btn{display:block;width:100%;border:1.5px solid var(--acc);border-radius:14px;padding:14px;font-size:17px;font-weight:600;background:var(--acc);color:var(--acc-ink);cursor:pointer;margin-top:10px}
+.btn.sec{background:var(--card);color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.today{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:16px}
+.nums{display:flex;gap:28px}.nums b{display:block;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums}.nums span{font-size:14px;color:var(--mute)}
+.meter{display:flex;height:10px;border-radius:9px;background:var(--chip);overflow:hidden;margin:14px 0 6px}.meter i{display:block;height:100%}
+.m1{background:var(--ok)}.m2{background:var(--acc)}
+.leg{font-size:14px;color:var(--mute)}.leg b{color:var(--ink)}
+.top{display:flex;align-items:center;gap:12px;margin:4px 0 16px}
+.x{border:0;background:var(--chip);color:var(--ink);width:44px;height:44px;border-radius:50%;font-size:18px;cursor:pointer;flex:none}
+.bar{flex:1;height:8px;background:var(--chip);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .25s}
+.cnt{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;flex:none}
+.face{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 18px;text-align:center;margin-bottom:14px}
+.face .lbl{font-size:14px;color:var(--mute)}
+.face .big{font-size:28px;font-weight:700;line-height:1.2;margin:6px 0;text-wrap:balance}
+.face .de{font-size:18px}
+.sent{font-size:18px;line-height:1.5;margin:12px 0 0}.sent mark{background:none;color:var(--acc);font-weight:700}
+.sent .gap{display:inline-block;min-width:74px;border-bottom:2.5px solid var(--acc)}
+.tr{font-size:15px;color:var(--mute);margin-top:4px}
+.hint{font-size:15px;color:var(--mute);margin-top:8px}
+.say{display:inline-flex;align-items:center;gap:8px;border:0;background:var(--chip);color:var(--ink);border-radius:999px;padding:0 16px;height:44px;font-size:15px;cursor:pointer;margin-top:12px}
+.say svg{width:20px;height:20px}
+.answers{display:grid;gap:10px}
+.ans{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px;font-size:17px;text-align:left;cursor:pointer;color:var(--ink)}
+.ans:disabled{cursor:default}
+.ans.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok);font-weight:600}.ans.bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.ans.idk{text-align:center;color:var(--mute);border-style:dashed;font-size:16px;padding:12px}
+input.type{width:100%;font:inherit;font-size:19px;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.keys button{flex:1;min-width:38px;height:44px;border:0;border-radius:10px;background:var(--chip);color:var(--ink);font-size:18px;cursor:pointer}
+.fb{border-radius:14px;padding:14px;margin-top:12px}
+.fb.ok{background:var(--ok-bg)}.fb.bad{background:var(--bad-bg)}.fb.mid{background:var(--mid-bg)}
+.fb.ok>b{color:var(--ok)}.fb.bad>b{color:var(--bad)}.fb.mid>b{color:var(--mid)}
+.fb .w{font-size:20px;font-weight:700;margin-top:4px}.fb .sent{font-size:16px;margin-top:8px}.fb .sent mark{color:inherit}
+.link{background:none;border:0;color:var(--acc);font-size:15px;padding:10px 0;min-height:44px;cursor:pointer;text-align:left}
+.score{font-size:56px;font-weight:800;text-align:center;margin:10px 0 0;letter-spacing:-.02em}
+.list{display:grid;gap:8px;margin-top:8px}
+.li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 8px 10px 14px;display:flex;gap:8px;align-items:flex-start}
+.li>div{flex:1}.li b{font-size:16px}.li p{margin:0;font-size:15px}.li small{display:block;color:var(--mute);font-size:14px;margin-top:3px}
+.li button{border:0;background:none;color:var(--mute);width:44px;height:44px;flex:none;cursor:pointer;padding:12px}.li svg{width:20px;height:20px}
+input.search,textarea{width:100%;font:inherit;padding:11px 13px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-top:10px}
+textarea{height:80px;resize:vertical}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px;margin-top:10px;font-size:15px}
+summary{padding:13px 0;cursor:pointer;font-weight:600}details p{margin:0 0 12px}details>:last-child{margin-bottom:14px}
+.hide{display:none!important}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));margin:auto;max-width:480px;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;font-size:15px;text-align:center;z-index:9}
+@media (max-width:350px){.c4{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="sStart">
+  <h1>Vokabel-Trainer</h1>
+  <p class="sub">Neue Wörter lernen und zum richtigen Zeitpunkt wiederholen.</p>
+  <div class="seg c2 topic" id="areaSel"></div>
+
+  <div class="today">
+    <div class="nums"><div><b id="nDue"></b><span>fällig</span></div><div><b id="nNew"></b><span>neu für heute</span></div></div>
+    <button class="btn" id="learn"></button>
+    <div class="meter"><i class="m1" id="m1"></i><i class="m2" id="m2"></i></div>
+    <div class="leg" id="leg"></div>
+  </div>
+
+  <h2 id="catH"></h2>
+  <div class="chips" id="catSel"></div>
+
+  <h2>Neue Wörter pro Tag</h2>
+  <div class="seg c4" id="newSel"></div>
+
+  <h2>Frei üben</h2>
+  <div class="seg c2" id="modeSel"></div>
+  <div class="seg c4" id="lenSel" style="margin-top:8px"></div>
+  <button class="btn sec" id="free">Frei üben starten</button>
+  <button class="btn sec" id="goErr"></button>
+  <button class="btn sec" id="goLex">Alle Wörter ansehen</button>
+
+  <h2>Einstellungen</h2>
+  <div class="chips"><button class="chip" id="tHint">Anfangsbuchstabe als Hilfe</button><button class="chip" id="tAuto">Automatisch vorlesen</button></div>
+
+  <h2>Hilfe</h2>
+  <details><summary>So funktioniert die Methode</summary>
+    <p><b>Neue Wörter</b> siehst du erst mit Übersetzung und Beispielsatz. Danach wählst du die Bedeutung aus, zuletzt tippst du das Wort selbst ein.</p>
+    <p><b>Wiederholungen</b> plant die App mit dem Verfahren FSRS (Free Spaced Repetition Scheduler). Es schätzt, wann du ein Wort zu etwa 10 % vergessen hättest, und legt den nächsten Termin auf diesen Tag. Die Abstände wachsen mit jeder richtigen Antwort. Abgefragt wird im Wechsel durch Eintippen, Lückensatz und Karteikarte.</p>
+    <p><b>Falsche Antworten</b> kommen in derselben Runde nach ein paar Fragen wieder und landen in „Meine Fehler“, bis du sie zweimal hintereinander richtig hast.</p>
+    <p><b>Kleine Tippfehler</b>, fehlende Akzente oder ein fehlender Artikel zählen als fast richtig. Das Wort kommt dann früher wieder. Ein falscher Artikel zählt als falsch.</p>
+    <p><b>Frei üben</b> ändert den Wiederholungsplan nicht.</p>
+  </details>
+  <details><summary>Fortschritt sichern oder übertragen</summary>
+    <p>Dein Fortschritt liegt nur in diesem Browser. Mit dem Code nimmst du ihn auf ein anderes Gerät mit.</p>
+    <button class="btn sec" id="exp">Code kopieren</button>
+    <textarea id="code" aria-label="Sicherungscode" placeholder="Code hier einfügen"></textarea>
+    <button class="btn sec" id="imp">Code einspielen</button>
+  </details>
+</section>
+
+<section id="sQuiz" class="hide">
+  <div class="top"><button class="x" id="quit" aria-label="Beenden">✕</button><div class="bar"><i id="prog"></i></div><div class="cnt" id="cnt"></div></div>
+  <div id="stage"></div>
+</section>
+
+<section id="sRes" class="hide">
+  <h1 style="text-align:center">Runde beendet</h1>
+  <div class="score" id="score"></div>
+  <p class="sub" style="text-align:center" id="scoreTxt"></p>
+  <button class="btn" id="home">Zum Start</button>
+  <button class="btn sec" id="redo">Diese Fehler noch einmal üben</button>
+  <h2 id="wrongH">Nicht gewusst</h2>
+  <div class="list" id="wrongList"></div>
+</section>
+
+<section id="sLex" class="hide">
+  <div class="top"><button class="x" id="lexBack" aria-label="Zurück">✕</button><h1 id="lexTitle" style="margin:0;font-size:22px"></h1></div>
+  <div class="chips" id="lexCat"></div>
+  <input class="search" id="lexQ" placeholder="Wort oder Übersetzung suchen" autocomplete="off" aria-label="Suchen">
+  <div class="list" id="lexList"></div>
+</section>
+</div>
+
+<script>
+const DATA={"en": [{"c": "Denken und Argumentieren", "w": "to corroborate", "a": [], "d": "bestätigen, untermauern", "s": "Two independent witnesses [corroborated] her account of the accident."},
+{"c": "Denken und Argumentieren", "w": "to refute", "a": [], "d": "widerlegen", "s": "The new data [refute] the claim that the drug is harmless."},
+{"c": "Denken und Argumentieren", "w": "to surmise", "a": [], "d": "mutmaßen, vermuten", "s": "From his silence I [surmised] that he already knew."},
+{"c": "Denken und Argumentieren", "w": "to conflate", "a": [], "d": "(fälschlich) gleichsetzen, vermengen", "s": "People often [conflate] correlation with causation."},
+{"c": "Denken und Argumentieren", "w": "to extrapolate", "a": [], "d": "hochrechnen, ableiten", "s": "It is risky to [extrapolate] from such a small sample."},
+{"c": "Denken und Argumentieren", "w": "to elucidate", "a": [], "d": "erläutern, verdeutlichen", "s": "The footnotes [elucidate] several obscure passages."},
+{"c": "Denken und Argumentieren", "w": "to obfuscate", "a": [], "d": "verschleiern, vernebeln", "s": "Jargon is sometimes used to [obfuscate] a weak argument."},
+{"c": "Denken und Argumentieren", "w": "to delineate", "a": [], "d": "abgrenzen, umreißen", "s": "The treaty clearly [delineates] the border between the two regions."},
+{"c": "Denken und Argumentieren", "w": "to posit", "a": [], "d": "postulieren, annehmen", "s": "The theory [posits] the existence of a hidden variable."},
+{"c": "Denken und Argumentieren", "w": "to concede", "a": [], "d": "einräumen, zugestehen", "s": "Even her critics [concede] that the reform has worked."},
+{"c": "Denken und Argumentieren", "w": "to substantiate", "a": [], "d": "belegen, begründen", "s": "You need evidence to [substantiate] such a serious allegation."},
+{"c": "Denken und Argumentieren", "w": "to disregard", "a": [], "d": "außer Acht lassen, missachten", "s": "Please [disregard] my previous message."},
+{"c": "Denken und Argumentieren", "w": "cogent", "a": [], "d": "stichhaltig, überzeugend", "s": "She made a [cogent] case for changing the law."},
+{"c": "Denken und Argumentieren", "w": "tenuous", "a": [], "d": "dürftig, schwach (Verbindung)", "s": "The link between the two events is [tenuous] at best."},
+{"c": "Denken und Argumentieren", "w": "spurious", "a": [], "d": "falsch, vorgeschoben, unecht", "s": "He was dismissed on [spurious] grounds."},
+{"c": "Denken und Argumentieren", "w": "specious", "a": [], "d": "scheinbar plausibel, trügerisch", "s": "It was a [specious] argument that fooled many readers."},
+{"c": "Denken und Argumentieren", "w": "irrefutable", "a": [], "d": "unwiderlegbar", "s": "The photographs were [irrefutable] proof of his presence."},
+{"c": "Denken und Argumentieren", "w": "ambiguous", "a": [], "d": "mehrdeutig", "s": "The wording of the clause is deliberately [ambiguous]."},
+{"c": "Denken und Argumentieren", "w": "succinct", "a": [], "d": "prägnant, kurz und bündig", "s": "Keep your summary clear and [succinct]."},
+{"c": "Denken und Argumentieren", "w": "salient", "a": [], "d": "hervorstechend, wesentlich", "s": "The report sets out the [salient] points on a single page."},
+{"c": "Denken und Argumentieren", "w": "nuanced", "a": [], "d": "differenziert, nuanciert", "s": "The debate calls for a more [nuanced] view."},
+{"c": "Denken und Argumentieren", "w": "to ascertain", "a": [], "d": "ermitteln, feststellen", "s": "The police are trying to [ascertain] the cause of the fire."},
+{"c": "Denken und Argumentieren", "w": "axiom", "a": [], "d": "Axiom, unumstößlicher Grundsatz", "s": "It is an [axiom] of economics that people respond to incentives."},
+{"c": "Denken und Argumentieren", "w": "fallacy", "a": [], "d": "Trugschluss, Irrtum", "s": "It is a [fallacy] that hard work always pays off."},
+{"c": "Denken und Argumentieren", "w": "disingenuous", "a": [], "d": "unaufrichtig, scheinheilig", "s": "It is [disingenuous] to claim you knew nothing about it."},
+{"c": "Denken und Argumentieren", "w": "conjecture", "a": [], "d": "Mutmaßung, Spekulation", "s": "What happened next is pure [conjecture]."},
+{"c": "Denken und Argumentieren", "w": "caveat", "a": [], "d": "Vorbehalt, Einschränkung", "s": "I recommend the book, with one [caveat]: it is very long."},
+{"c": "Denken und Argumentieren", "w": "corollary", "a": [], "d": "logische Folge, Begleiterscheinung", "s": "Rising rents are a [corollary] of rapid urban growth."},
+{"c": "Denken und Argumentieren", "w": "discrepancy", "a": [], "d": "Abweichung, Unstimmigkeit", "s": "There is a [discrepancy] between the two sets of figures."},
+{"c": "Denken und Argumentieren", "w": "paradigm", "a": [], "d": "Paradigma, Denkmuster", "s": "The discovery led to a [paradigm] shift in medicine."},
+{"c": "Charakter und Gefühle", "w": "gregarious", "a": [], "d": "gesellig", "s": "A [gregarious] host, he knew every guest by name."},
+{"c": "Charakter und Gefühle", "w": "taciturn", "a": [], "d": "wortkarg, schweigsam", "s": "My grandfather was a [taciturn] man who rarely smiled."},
+{"c": "Charakter und Gefühle", "w": "aloof", "a": [], "d": "distanziert, unnahbar", "s": "She seemed [aloof] at first, but she was only shy."},
+{"c": "Charakter und Gefühle", "w": "magnanimous", "a": [], "d": "großmütig", "s": "He was [magnanimous] in victory and praised his opponent."},
+{"c": "Charakter und Gefühle", "w": "fastidious", "a": [], "d": "penibel, pingelig", "s": "He is [fastidious] about keeping his desk tidy."},
+{"c": "Charakter und Gefühle", "w": "obstinate", "a": [], "d": "starrsinnig, stur", "s": "The [obstinate] child refused to put on his coat."},
+{"c": "Charakter und Gefühle", "w": "complacent", "a": [], "d": "selbstgefällig, zu selbstzufrieden", "s": "After three wins in a row, the team grew [complacent]."},
+{"c": "Charakter und Gefühle", "w": "forthright", "a": [], "d": "unverblümt, geradeheraus", "s": "She is known for her [forthright] opinions."},
+{"c": "Charakter und Gefühle", "w": "devious", "a": [], "d": "hinterhältig, verschlagen", "s": "He used [devious] methods to get hold of the password."},
+{"c": "Charakter und Gefühle", "w": "diligent", "a": [], "d": "gewissenhaft, fleißig", "s": "Years of [diligent] research finally paid off."},
+{"c": "Charakter und Gefühle", "w": "gullible", "a": [], "d": "leichtgläubig", "s": "Scammers prey on [gullible] customers."},
+{"c": "Charakter und Gefühle", "w": "haughty", "a": [], "d": "hochmütig", "s": "The waiter gave us a [haughty] look and walked away."},
+{"c": "Charakter und Gefühle", "w": "impetuous", "a": [], "d": "ungestüm, impulsiv", "s": "Selling the house was an [impetuous] decision he soon regretted."},
+{"c": "Charakter und Gefühle", "w": "meticulous", "a": [], "d": "akribisch, sorgfältig", "s": "The heist required [meticulous] planning."},
+{"c": "Charakter und Gefühle", "w": "irascible", "a": [], "d": "jähzornig, reizbar", "s": "Nobody dared to disturb the [irascible] old professor."},
+{"c": "Charakter und Gefühle", "w": "callous", "a": [], "d": "herzlos, gefühllos", "s": "His [callous] remark about the victims shocked everyone."},
+{"c": "Charakter und Gefühle", "w": "tenacious", "a": [], "d": "hartnäckig, zäh", "s": "A [tenacious] reporter kept digging until the truth came out."},
+{"c": "Charakter und Gefühle", "w": "petulant", "a": [], "d": "bockig, launisch", "s": "He slammed the door like a [petulant] child."},
+{"c": "Charakter und Gefühle", "w": "trepidation", "a": [], "d": "Beklommenheit, Bangigkeit", "s": "With some [trepidation], she opened the letter from the court."},
+{"c": "Charakter und Gefühle", "w": "despondent", "a": [], "d": "mutlos, niedergeschlagen", "s": "After the tenth rejection she became [despondent]."},
+{"c": "Charakter und Gefühle", "w": "ebullient", "a": [], "d": "überschwänglich, übersprudelnd", "s": "He was in an [ebullient] mood after the concert."},
+{"c": "Charakter und Gefühle", "w": "indignant", "a": [], "d": "empört, entrüstet", "s": "He was [indignant] at being accused of lying."},
+{"c": "Charakter und Gefühle", "w": "wistful", "a": [], "d": "wehmütig, sehnsuchtsvoll", "s": "She cast a [wistful] glance at the old photographs."},
+{"c": "Charakter und Gefühle", "w": "contempt", "a": [], "d": "Verachtung", "s": "He looked at the traitor with undisguised [contempt]."},
+{"c": "Charakter und Gefühle", "w": "flippant", "a": [], "d": "schnodderig, respektlos", "s": "His [flippant] answer annoyed the judge."},
+{"c": "Charakter und Gefühle", "w": "qualms", "a": [], "d": "Skrupel, Bedenken", "s": "She had no [qualms] about reading his private letters."},
+{"c": "Charakter und Gefühle", "w": "to begrudge", "a": [], "d": "missgönnen", "s": "I don't [begrudge] him his success; he worked hard for it."},
+{"c": "Charakter und Gefühle", "w": "to relish", "a": [], "d": "genießen, auskosten", "s": "He [relishes] the chance to prove them wrong."},
+{"c": "Charakter und Gefühle", "w": "to dread", "a": [], "d": "sich fürchten vor", "s": "I [dread] having to tell her the bad news."},
+{"c": "Charakter und Gefühle", "w": "to placate", "a": [], "d": "besänftigen", "s": "The manager tried to [placate] the angry customers with vouchers."},
+{"c": "Gesellschaft und Politik", "w": "to curtail", "a": [], "d": "einschränken, beschneiden", "s": "The new law [curtails] freedom of the press."},
+{"c": "Gesellschaft und Politik", "w": "to exacerbate", "a": [], "d": "verschärfen, verschlimmern", "s": "The drought [exacerbated] the food shortage."},
+{"c": "Gesellschaft und Politik", "w": "to mitigate", "a": [], "d": "abmildern, abschwächen", "s": "Planting trees can help [mitigate] the effects of heat."},
+{"c": "Gesellschaft und Politik", "w": "to assuage", "a": [], "d": "beschwichtigen, lindern", "s": "The minister tried to [assuage] fears of a recession."},
+{"c": "Gesellschaft und Politik", "w": "to supplant", "a": [], "d": "verdrängen, ablösen", "s": "Streaming has largely [supplanted] traditional television."},
+{"c": "Gesellschaft und Politik", "w": "to undermine", "a": [], "d": "untergraben, schwächen", "s": "Constant leaks [undermined] the minister's authority."},
+{"c": "Gesellschaft und Politik", "w": "to condone", "a": [], "d": "billigend hinnehmen, gutheißen", "s": "We cannot [condone] violence of any kind."},
+{"c": "Gesellschaft und Politik", "w": "to repeal", "a": [], "d": "aufheben (Gesetz)", "s": "Parliament voted to [repeal] the controversial act."},
+{"c": "Gesellschaft und Politik", "w": "to enact", "a": [], "d": "erlassen (Gesetz)", "s": "The government plans to [enact] stricter gun laws."},
+{"c": "Gesellschaft und Politik", "w": "to instigate", "a": [], "d": "anstiften, anzetteln", "s": "He was accused of [instigating] a riot."},
+{"c": "Gesellschaft und Politik", "w": "to ostracize", "a": ["to ostracise"], "d": "ausgrenzen, ächten", "s": "She was [ostracized] by her neighbours after the trial."},
+{"c": "Gesellschaft und Politik", "w": "to galvanize", "a": ["to galvanise"], "d": "aufrütteln, mobilisieren", "s": "The speech [galvanized] thousands into joining the movement."},
+{"c": "Gesellschaft und Politik", "w": "to quell", "a": [], "d": "niederschlagen, unterdrücken", "s": "Troops were sent in to [quell] the uprising."},
+{"c": "Gesellschaft und Politik", "w": "to vindicate", "a": [], "d": "rehabilitieren, bestätigen", "s": "The inquiry finally [vindicated] the whistleblower."},
+{"c": "Gesellschaft und Politik", "w": "pervasive", "a": [], "d": "allgegenwärtig, weit verbreitet", "s": "Corruption is [pervasive] at every level of the administration."},
+{"c": "Gesellschaft und Politik", "w": "ubiquitous", "a": [], "d": "allgegenwärtig, überall anzutreffen", "s": "Smartphones have become [ubiquitous] in daily life."},
+{"c": "Gesellschaft und Politik", "w": "contentious", "a": [], "d": "umstritten, strittig", "s": "Immigration remains a highly [contentious] issue."},
+{"c": "Gesellschaft und Politik", "w": "egregious", "a": [], "d": "ungeheuerlich, eklatant", "s": "It was an [egregious] violation of human rights."},
+{"c": "Gesellschaft und Politik", "w": "deleterious", "a": [], "d": "schädlich, gesundheitsschädlich", "s": "The chemical has a [deleterious] effect on fish."},
+{"c": "Gesellschaft und Politik", "w": "unprecedented", "a": [], "d": "beispiellos, noch nie dagewesen", "s": "The flood caused damage on an [unprecedented] scale."},
+{"c": "Gesellschaft und Politik", "w": "precarious", "a": [], "d": "prekär, unsicher", "s": "Many artists live in [precarious] financial circumstances."},
+{"c": "Gesellschaft und Politik", "w": "disenfranchised", "a": [], "d": "entrechtet, vom Wahlrecht ausgeschlossen", "s": "The party appeals to [disenfranchised] voters."},
+{"c": "Gesellschaft und Politik", "w": "incumbent", "a": [], "d": "Amtsinhaber", "s": "The [incumbent] lost the election by a narrow margin."},
+{"c": "Gesellschaft und Politik", "w": "constituency", "a": [], "d": "Wahlkreis, Wählerschaft", "s": "She represents a rural [constituency] in the north."},
+{"c": "Gesellschaft und Politik", "w": "to disseminate", "a": [], "d": "verbreiten (Informationen)", "s": "The agency [disseminates] health information in ten languages."},
+{"c": "Gesellschaft und Politik", "w": "ramifications", "a": [], "d": "weitreichende Folgen, Auswirkungen", "s": "The ruling has far-reaching [ramifications] for small firms."},
+{"c": "Gesellschaft und Politik", "w": "disparity", "a": [], "d": "Ungleichheit, Gefälle", "s": "There is a growing [disparity] between rich and poor."},
+{"c": "Gesellschaft und Politik", "w": "draconian", "a": [], "d": "drakonisch, übermäßig streng", "s": "The regime introduced [draconian] penalties for minor offences."},
+{"c": "Gesellschaft und Politik", "w": "acrimonious", "a": [], "d": "erbittert, bitterböse", "s": "The talks ended in an [acrimonious] dispute."},
+{"c": "Gesellschaft und Politik", "w": "impunity", "a": [], "d": "Straflosigkeit", "s": "The gangs operate with [impunity] in this district."},
+{"c": "Stil und Ausdruck", "w": "eloquent", "a": [], "d": "redegewandt, wortgewandt", "s": "He gave an [eloquent] speech without a single note."},
+{"c": "Stil und Ausdruck", "w": "verbose", "a": [], "d": "weitschweifig, langatmig", "s": "His emails are so [verbose] that nobody finishes them."},
+{"c": "Stil und Ausdruck", "w": "colloquial", "a": [], "d": "umgangssprachlich", "s": "Avoid [colloquial] expressions in an academic essay."},
+{"c": "Stil und Ausdruck", "w": "derogatory", "a": [], "d": "abfällig, herabsetzend", "s": "He made a [derogatory] remark about her accent."},
+{"c": "Stil und Ausdruck", "w": "facetious", "a": [], "d": "witzelnd, unpassend scherzhaft", "s": "Don't be [facetious], this is a serious matter."},
+{"c": "Stil und Ausdruck", "w": "poignant", "a": [], "d": "ergreifend, bewegend", "s": "The film ends with a [poignant] farewell at the station."},
+{"c": "Stil und Ausdruck", "w": "terse", "a": [], "d": "knapp, kurz angebunden", "s": "His reply was a [terse] \"no\"."},
+{"c": "Stil und Ausdruck", "w": "mundane", "a": [], "d": "alltäglich, banal", "s": "Even [mundane] tasks can be relaxing."},
+{"c": "Stil und Ausdruck", "w": "eerie", "a": [], "d": "unheimlich, gespenstisch", "s": "An [eerie] silence fell over the abandoned town."},
+{"c": "Stil und Ausdruck", "w": "exquisite", "a": [], "d": "exquisit, erlesen", "s": "The box was decorated with [exquisite] carvings."},
+{"c": "Stil und Ausdruck", "w": "lavish", "a": [], "d": "üppig, verschwenderisch", "s": "They threw a [lavish] party for three hundred guests."},
+{"c": "Stil und Ausdruck", "w": "meagre", "a": ["meager"], "d": "mager, dürftig", "s": "They survived on a [meagre] diet of rice and beans."},
+{"c": "Stil und Ausdruck", "w": "obsolete", "a": [], "d": "veraltet, überholt", "s": "New software quickly makes old devices [obsolete]."},
+{"c": "Stil und Ausdruck", "w": "ephemeral", "a": [], "d": "flüchtig, vergänglich", "s": "Fame on social media is often [ephemeral]."},
+{"c": "Stil und Ausdruck", "w": "conspicuous", "a": [], "d": "auffällig", "s": "Her bright red coat made her [conspicuous] in the crowd."},
+{"c": "Stil und Ausdruck", "w": "pithy", "a": [], "d": "markig, kurz und treffend", "s": "She summed up the book in one [pithy] sentence."},
+{"c": "Stil und Ausdruck", "w": "tacit", "a": [], "d": "stillschweigend", "s": "There was a [tacit] agreement not to mention the divorce."},
+{"c": "Stil und Ausdruck", "w": "to allude", "a": [], "d": "anspielen (auf)", "s": "In his speech he [alluded] to the scandal without naming anyone."},
+{"c": "Stil und Ausdruck", "w": "to extol", "a": [], "d": "preisen, rühmen", "s": "The brochure [extols] the beauty of the island."},
+{"c": "Stil und Ausdruck", "w": "to embellish", "a": [], "d": "ausschmücken", "s": "He tends to [embellish] his stories to impress people."},
+{"c": "Stil und Ausdruck", "w": "to reiterate", "a": [], "d": "nochmals betonen, wiederholen", "s": "Let me [reiterate] that safety comes first."},
+{"c": "Stil und Ausdruck", "w": "to paraphrase", "a": [], "d": "umformulieren, sinngemäß wiedergeben", "s": "Try to [paraphrase] the text instead of copying it."},
+{"c": "Stil und Ausdruck", "w": "to denote", "a": [], "d": "bezeichnen, bedeuten", "s": "In this chart, the red line [denotes] the average."},
+{"c": "Stil und Ausdruck", "w": "to insinuate", "a": [], "d": "andeuten, unterstellen", "s": "Are you [insinuating] that I stole the money?"},
+{"c": "Stil und Ausdruck", "w": "to articulate", "a": [], "d": "(klar) ausdrücken, artikulieren", "s": "She struggled to [articulate] what was bothering her."},
+{"c": "Stil und Ausdruck", "w": "connotation", "a": [], "d": "Nebenbedeutung, Konnotation", "s": "The word has a negative [connotation] in some regions."},
+{"c": "Stil und Ausdruck", "w": "rhetoric", "a": [], "d": "Rhetorik, (leere) Phrasen", "s": "Voters are tired of empty political [rhetoric]."},
+{"c": "Stil und Ausdruck", "w": "rebuttal", "a": [], "d": "Entgegnung, Widerlegung", "s": "In her [rebuttal] she took each accusation apart."},
+{"c": "Stil und Ausdruck", "w": "gist", "a": [], "d": "Kern, das Wesentliche", "s": "I didn't catch every word, but I got the [gist] of it."},
+{"c": "Stil und Ausdruck", "w": "platitude", "a": [], "d": "Plattitüde, Gemeinplatz", "s": "He offered nothing but [platitudes] about teamwork."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to beat around the bush", "a": ["to beat about the bush"], "d": "um den heißen Brei herumreden", "s": "Stop [beating around the bush] and tell me what happened."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to bite the bullet", "a": [], "d": "in den sauren Apfel beißen", "s": "I finally [bit the bullet] and went to the dentist."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to let the cat out of the bag", "a": [], "d": "die Katze aus dem Sack lassen", "s": "We were planning a surprise, but Tom [let the cat out of the bag]."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to turn a blind eye", "a": [], "d": "ein Auge zudrücken, wegsehen", "s": "The guards [turned a blind eye] to the smuggling."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to sit on the fence", "a": [], "d": "sich nicht festlegen, unentschlossen sein", "s": "You can't [sit on the fence] forever; you have to choose."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to take with a grain of salt", "a": ["to take with a pinch of salt"], "d": "mit Vorsicht genießen", "s": "Everything he says should be [taken with a grain of salt]."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to go the extra mile", "a": [], "d": "sich besonders ins Zeug legen", "s": "She always [goes the extra mile] for her patients."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to hit the nail on the head", "a": [], "d": "den Nagel auf den Kopf treffen", "s": "You [hit the nail on the head] with that comment."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to cut corners", "a": [], "d": "schludern, an der falschen Stelle sparen", "s": "The builders [cut corners], and now the roof leaks."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to play devil's advocate", "a": [], "d": "den Advocatus Diaboli spielen", "s": "Let me [play devil's advocate] and argue the opposite."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to err on the side of caution", "a": [], "d": "lieber zu vorsichtig sein", "s": "We [erred on the side of caution] and cancelled the hike."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to bear the brunt", "a": [], "d": "die Hauptlast tragen", "s": "Coastal towns [bore the brunt] of the storm."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to come to terms with", "a": [], "d": "sich abfinden mit, verarbeiten", "s": "It took him years to [come to terms with] the loss."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to be at loggerheads", "a": [], "d": "sich in den Haaren liegen", "s": "The two brothers have [been at loggerheads] for years."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to gloss over", "a": [], "d": "beschönigen, hinweggehen über", "s": "The report [glosses over] the most serious mistakes."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to boil down to", "a": [], "d": "hinauslaufen auf", "s": "In the end, it all [boils down to] money."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to dawn on", "a": [], "d": "(jemandem) dämmern, klar werden", "s": "It suddenly [dawned on] me that I had left the keys inside."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to iron out", "a": [], "d": "ausräumen, bereinigen (Probleme)", "s": "We still have a few details to [iron out]."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to rule out", "a": [], "d": "ausschließen", "s": "The police have not [ruled out] foul play."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to fizzle out", "a": [], "d": "im Sande verlaufen", "s": "The protest [fizzled out] after a few days."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to brush up on", "a": [], "d": "auffrischen (Kenntnisse)", "s": "I need to [brush up on] my Spanish before the trip."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to live up to", "a": [], "d": "gerecht werden (Erwartungen)", "s": "The sequel didn't [live up to] our expectations."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "to grapple with", "a": [], "d": "ringen mit, sich herumschlagen mit", "s": "Cities everywhere are [grappling with] rising rents."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "a blessing in disguise", "a": [], "d": "Glück im Unglück", "s": "Losing that job turned out to be [a blessing in disguise]."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "the tip of the iceberg", "a": [], "d": "die Spitze des Eisbergs", "s": "These cases are only [the tip of the iceberg]."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "a foregone conclusion", "a": [], "d": "eine ausgemachte Sache", "s": "Her victory was [a foregone conclusion]."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "out of the blue", "a": [], "d": "aus heiterem Himmel", "s": "He called me [out of the blue] after ten years."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "few and far between", "a": [], "d": "dünn gesät, sehr selten", "s": "Good affordable flats are [few and far between]."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "by and large", "a": [], "d": "im Großen und Ganzen", "s": "[By and large], the festival was a success."},
+{"c": "Redewendungen und Phrasal Verbs", "w": "in the long run", "a": [], "d": "auf lange Sicht", "s": "Good shoes are cheaper [in the long run]."}], "biz": [{"c": "Finanzen und Bilanzierung", "w": "balance sheet", "a": ["statement of financial position"], "d": "Bilanz", "s": "The [balance sheet] shows assets, liabilities and equity at year-end."},
+{"c": "Finanzen und Bilanzierung", "w": "income statement", "a": ["profit and loss statement", "profit and loss account"], "d": "Gewinn- und Verlustrechnung", "s": "Interest expense is reported in the [income statement]."},
+{"c": "Finanzen und Bilanzierung", "w": "cash flow statement", "a": ["statement of cash flows"], "d": "Kapitalflussrechnung", "s": "The [cash flow statement] separates operating, investing and financing activities."},
+{"c": "Finanzen und Bilanzierung", "w": "equity", "a": ["shareholders' equity"], "d": "Eigenkapital", "s": "The company raised new [equity] by issuing shares."},
+{"c": "Finanzen und Bilanzierung", "w": "liabilities", "a": [], "d": "Verbindlichkeiten, Schulden", "s": "Current [liabilities] fall due within one year."},
+{"c": "Finanzen und Bilanzierung", "w": "accounts receivable", "a": ["trade receivables"], "d": "Forderungen aus Lieferungen und Leistungen", "s": "Slow-paying customers have driven up [accounts receivable]."},
+{"c": "Finanzen und Bilanzierung", "w": "accounts payable", "a": ["trade payables"], "d": "Verbindlichkeiten aus Lieferungen und Leistungen", "s": "Stretching [accounts payable] improves short-term liquidity."},
+{"c": "Finanzen und Bilanzierung", "w": "depreciation", "a": [], "d": "Abschreibung (auf Sachanlagen)", "s": "[Depreciation] spreads the cost of a machine over its useful life."},
+{"c": "Finanzen und Bilanzierung", "w": "amortization", "a": ["amortisation"], "d": "Abschreibung (auf immaterielle Werte), Tilgung", "s": "The [amortization] of patents reduces reported profit."},
+{"c": "Finanzen und Bilanzierung", "w": "impairment", "a": [], "d": "Wertminderung, außerplanmäßige Abschreibung", "s": "The group recognised an [impairment] loss on its goodwill."},
+{"c": "Finanzen und Bilanzierung", "w": "goodwill", "a": [], "d": "Geschäfts- oder Firmenwert", "s": "[Goodwill] arises when the purchase price exceeds the fair value of net assets."},
+{"c": "Finanzen und Bilanzierung", "w": "fair value", "a": [], "d": "beizulegender Zeitwert", "s": "The bonds are measured at [fair value] through profit or loss."},
+{"c": "Finanzen und Bilanzierung", "w": "accrual", "a": [], "d": "(periodengerechte) Abgrenzung", "s": "We booked an [accrual] for the unpaid December invoice."},
+{"c": "Finanzen und Bilanzierung", "w": "provision", "a": [], "d": "Rückstellung", "s": "A [provision] was set up for pending litigation."},
+{"c": "Finanzen und Bilanzierung", "w": "inventory", "a": ["inventories"], "d": "Vorräte, Lagerbestand", "s": "Unsold [inventory] ties up a lot of cash."},
+{"c": "Finanzen und Bilanzierung", "w": "retained earnings", "a": [], "d": "Gewinnrücklagen, einbehaltene Gewinne", "s": "Dividends are paid out of [retained earnings]."},
+{"c": "Finanzen und Bilanzierung", "w": "revenue recognition", "a": [], "d": "Umsatzrealisierung, Erlöserfassung", "s": "[Revenue recognition] is governed by IFRS 15."},
+{"c": "Finanzen und Bilanzierung", "w": "working capital", "a": [], "d": "Nettoumlaufvermögen, Betriebskapital", "s": "Rapid growth usually requires more [working capital]."},
+{"c": "Finanzen und Bilanzierung", "w": "leverage", "a": ["gearing"], "d": "Verschuldungsgrad, Hebelwirkung", "s": "High [leverage] magnifies both gains and losses."},
+{"c": "Finanzen und Bilanzierung", "w": "solvency", "a": [], "d": "Zahlungsfähigkeit (langfristig), Solvenz", "s": "Rising debt has raised doubts about the firm's [solvency]."},
+{"c": "Finanzen und Bilanzierung", "w": "maturity", "a": [], "d": "Fälligkeit, Laufzeit", "s": "The bond is redeemed at par at [maturity]."},
+{"c": "Finanzen und Bilanzierung", "w": "yield", "a": [], "d": "Rendite", "s": "When bond prices fall, the [yield] rises."},
+{"c": "Finanzen und Bilanzierung", "w": "coupon", "a": [], "d": "Kupon, Nominalzins", "s": "The bond pays an annual [coupon] of four per cent."},
+{"c": "Finanzen und Bilanzierung", "w": "par value", "a": ["face value", "nominal value"], "d": "Nennwert", "s": "The bond trades below its [par value]."},
+{"c": "Finanzen und Bilanzierung", "w": "hedge", "a": [], "d": "Absicherung(sgeschäft)", "s": "The airline uses fuel futures as a [hedge] against rising prices."},
+{"c": "Finanzen und Bilanzierung", "w": "volatility", "a": [], "d": "Schwankungsbreite, Volatilität", "s": "Investors demand higher returns for greater [volatility]."},
+{"c": "Finanzen und Bilanzierung", "w": "discount rate", "a": [], "d": "Abzinsungssatz, Diskontierungssatz", "s": "A higher [discount rate] lowers the present value."},
+{"c": "Finanzen und Bilanzierung", "w": "net present value", "a": ["npv"], "d": "Kapitalwert, Nettobarwert", "s": "Accept the project if its [net present value] is positive."},
+{"c": "Finanzen und Bilanzierung", "w": "cost of capital", "a": [], "d": "Kapitalkosten", "s": "A project must earn more than its [cost of capital]."},
+{"c": "Finanzen und Bilanzierung", "w": "free cash flow", "a": [], "d": "freier Zahlungsmittelfluss, freier Cashflow", "s": "[Free cash flow] is what remains after capital expenditure."},
+{"c": "Finanzen und Bilanzierung", "w": "capital expenditure", "a": ["capex"], "d": "Investitionsausgaben", "s": "[Capital expenditure] rose sharply because of the new plant."},
+{"c": "Finanzen und Bilanzierung", "w": "operating profit", "a": ["ebit", "operating income"], "d": "Betriebsergebnis", "s": "[Operating profit] excludes interest and taxes."},
+{"c": "Finanzen und Bilanzierung", "w": "gross margin", "a": [], "d": "Bruttomarge, Rohertragsmarge", "s": "Cheaper raw materials improved the [gross margin]."},
+{"c": "Finanzen und Bilanzierung", "w": "economies of scale", "a": [], "d": "Größenvorteile, Skaleneffekte", "s": "Large producers benefit from [economies of scale]."},
+{"c": "Finanzen und Bilanzierung", "w": "break-even point", "a": ["breakeven point"], "d": "Gewinnschwelle", "s": "We expect to reach the [break-even point] in the third year."},
+{"c": "Finanzen und Bilanzierung", "w": "to write off", "a": [], "d": "ausbuchen, voll abschreiben", "s": "The bank had to [write off] the bad loan."},
+{"c": "Finanzen und Bilanzierung", "w": "to reconcile", "a": [], "d": "abstimmen (Konten)", "s": "We [reconcile] the ledger with the bank statement every month."},
+{"c": "Finanzen und Bilanzierung", "w": "to diversify", "a": [], "d": "streuen, diversifizieren", "s": "You can reduce risk if you [diversify] your portfolio."},
+{"c": "Steuern und Verrechnungspreise", "w": "transfer pricing", "a": [], "d": "Verrechnungspreise", "s": "[Transfer pricing] covers transactions between related companies."},
+{"c": "Steuern und Verrechnungspreise", "w": "arm's length principle", "a": [], "d": "Fremdvergleichsgrundsatz", "s": "Under the [arm's length principle], affiliates must deal like independent parties."},
+{"c": "Steuern und Verrechnungspreise", "w": "intercompany transaction", "a": ["intragroup transaction", "controlled transaction"], "d": "konzerninterner Geschäftsvorfall", "s": "Every material [intercompany transaction] must be documented."},
+{"c": "Steuern und Verrechnungspreise", "w": "related party", "a": [], "d": "nahestehende Person, verbundenes Unternehmen", "s": "The loan was granted by a [related party]."},
+{"c": "Steuern und Verrechnungspreise", "w": "benchmarking study", "a": ["benchmark study"], "d": "Datenbankstudie, Vergleichsstudie", "s": "The [benchmarking study] identified twelve comparable companies."},
+{"c": "Steuern und Verrechnungspreise", "w": "comparable uncontrolled price method", "a": ["cup method", "comparable uncontrolled price"], "d": "Preisvergleichsmethode", "s": "The [comparable uncontrolled price method] works well for commodities."},
+{"c": "Steuern und Verrechnungspreise", "w": "resale price method", "a": [], "d": "Wiederverkaufspreismethode", "s": "The [resale price method] is often applied to distributors."},
+{"c": "Steuern und Verrechnungspreise", "w": "cost plus method", "a": [], "d": "Kostenaufschlagsmethode", "s": "Contract manufacturers are often tested with the [cost plus method]."},
+{"c": "Steuern und Verrechnungspreise", "w": "transactional net margin method", "a": ["tnmm"], "d": "geschäftsvorfallbezogene Nettomargenmethode", "s": "The [transactional net margin method] compares net profit indicators."},
+{"c": "Steuern und Verrechnungspreise", "w": "profit split method", "a": ["transactional profit split method", "profit split"], "d": "Gewinnaufteilungsmethode", "s": "The [profit split method] suits highly integrated operations."},
+{"c": "Steuern und Verrechnungspreise", "w": "tested party", "a": [], "d": "untersuchte Partei", "s": "The [tested party] is usually the less complex entity."},
+{"c": "Steuern und Verrechnungspreise", "w": "interquartile range", "a": [], "d": "Interquartilsbandbreite", "s": "The margin lies within the [interquartile range]."},
+{"c": "Steuern und Verrechnungspreise", "w": "mark-up", "a": ["markup"], "d": "Gewinnaufschlag", "s": "Routine services are charged at cost plus a small [mark-up]."},
+{"c": "Steuern und Verrechnungspreise", "w": "functional analysis", "a": [], "d": "Funktions- und Risikoanalyse", "s": "The [functional analysis] looks at functions, assets and risks."},
+{"c": "Steuern und Verrechnungspreise", "w": "advance pricing agreement", "a": ["apa", "advance pricing arrangement"], "d": "Vorabverständigung über Verrechnungspreise", "s": "An [advance pricing agreement] provides certainty for several years."},
+{"c": "Steuern und Verrechnungspreise", "w": "mutual agreement procedure", "a": ["map"], "d": "Verständigungsverfahren", "s": "The two states resolved the dispute through a [mutual agreement procedure]."},
+{"c": "Steuern und Verrechnungspreise", "w": "country-by-country reporting", "a": ["cbcr", "country by country reporting"], "d": "länderbezogene Berichterstattung", "s": "Large groups are subject to [country-by-country reporting]."},
+{"c": "Steuern und Verrechnungspreise", "w": "permanent establishment", "a": [], "d": "Betriebsstätte", "s": "A fixed place of business can create a [permanent establishment]."},
+{"c": "Steuern und Verrechnungspreise", "w": "double taxation", "a": [], "d": "Doppelbesteuerung", "s": "Tax treaties are designed to prevent [double taxation]."},
+{"c": "Steuern und Verrechnungspreise", "w": "double tax treaty", "a": ["double taxation treaty", "tax treaty", "double taxation agreement"], "d": "Doppelbesteuerungsabkommen", "s": "The [double tax treaty] limits the tax on dividends."},
+{"c": "Steuern und Verrechnungspreise", "w": "withholding tax", "a": [], "d": "Quellensteuer", "s": "The licensee has to deduct [withholding tax] from the royalty."},
+{"c": "Steuern und Verrechnungspreise", "w": "royalty", "a": [], "d": "Lizenzgebühr", "s": "The subsidiary pays a [royalty] for using the brand."},
+{"c": "Steuern und Verrechnungspreise", "w": "intangibles", "a": ["intangible assets"], "d": "immaterielle Werte", "s": "Patents and trademarks are typical [intangibles]."},
+{"c": "Steuern und Verrechnungspreise", "w": "deferred tax", "a": [], "d": "latente Steuern", "s": "Temporary differences give rise to [deferred tax]."},
+{"c": "Steuern und Verrechnungspreise", "w": "tax loss carryforward", "a": ["loss carryforward", "tax loss carry-forward"], "d": "steuerlicher Verlustvortrag", "s": "The [tax loss carryforward] can be offset against future profits."},
+{"c": "Steuern und Verrechnungspreise", "w": "tax base", "a": [], "d": "Steuerbemessungsgrundlage", "s": "Broadening the [tax base] allows for lower rates."},
+{"c": "Steuern und Verrechnungspreise", "w": "taxable income", "a": [], "d": "zu versteuerndes Einkommen", "s": "Donations may reduce your [taxable income]."},
+{"c": "Steuern und Verrechnungspreise", "w": "tax return", "a": [], "d": "Steuererklärung", "s": "The company filed its [tax return] on time."},
+{"c": "Steuern und Verrechnungspreise", "w": "tax assessment", "a": [], "d": "Steuerbescheid, Steuerfestsetzung", "s": "We appealed against the [tax assessment]."},
+{"c": "Steuern und Verrechnungspreise", "w": "tax audit", "a": [], "d": "Betriebsprüfung", "s": "During the [tax audit], the inspector asked for the loan agreement."},
+{"c": "Steuern und Verrechnungspreise", "w": "value added tax", "a": ["vat", "value-added tax"], "d": "Umsatzsteuer, Mehrwertsteuer", "s": "Prices are quoted without [value added tax]."},
+{"c": "Steuern und Verrechnungspreise", "w": "corporate income tax", "a": ["corporation tax", "corporate tax"], "d": "Körperschaftsteuer", "s": "The [corporate income tax] rate differs from country to country."},
+{"c": "Steuern und Verrechnungspreise", "w": "tax avoidance", "a": [], "d": "(legale) Steuervermeidung", "s": "[Tax avoidance] is legal, but it can damage a company's reputation."},
+{"c": "Steuern und Verrechnungspreise", "w": "tax evasion", "a": [], "d": "Steuerhinterziehung", "s": "He was convicted of [tax evasion]."},
+{"c": "Steuern und Verrechnungspreise", "w": "profit shifting", "a": [], "d": "Gewinnverlagerung", "s": "The OECD project targets base erosion and [profit shifting]."},
+{"c": "Steuern und Verrechnungspreise", "w": "tax-deductible", "a": ["tax deductible", "deductible"], "d": "steuerlich abzugsfähig", "s": "Business travel expenses are usually [tax-deductible]."},
+{"c": "Steuern und Verrechnungspreise", "w": "to levy", "a": [], "d": "erheben (Steuer)", "s": "The state [levies] a tax on fuel."},
+{"c": "Steuern und Verrechnungspreise", "w": "to be liable for tax", "a": [], "d": "steuerpflichtig sein", "s": "Non-residents may also [be liable for tax] on local income."},
+{"c": "Deals und M&A", "w": "due diligence", "a": [], "d": "sorgfältige Prüfung vor dem Kauf", "s": "Our team carried out tax [due diligence] on the target."},
+{"c": "Deals und M&A", "w": "target company", "a": ["target"], "d": "Zielunternehmen", "s": "The [target company] has a strong position in Asia."},
+{"c": "Deals und M&A", "w": "acquirer", "a": ["acquiror"], "d": "Erwerber, Käufer (Unternehmen)", "s": "The [acquirer] paid in cash and shares."},
+{"c": "Deals und M&A", "w": "merger", "a": [], "d": "Verschmelzung, Fusion", "s": "The [merger] created the largest bank in the region."},
+{"c": "Deals und M&A", "w": "takeover bid", "a": [], "d": "Übernahmeangebot", "s": "The board rejected the hostile [takeover bid]."},
+{"c": "Deals und M&A", "w": "letter of intent", "a": ["loi"], "d": "Absichtserklärung", "s": "Both sides signed a non-binding [letter of intent]."},
+{"c": "Deals und M&A", "w": "non-disclosure agreement", "a": ["nda", "nondisclosure agreement"], "d": "Geheimhaltungsvereinbarung", "s": "You must sign a [non-disclosure agreement] before you get the data."},
+{"c": "Deals und M&A", "w": "share purchase agreement", "a": ["spa"], "d": "Anteilskaufvertrag", "s": "The lawyers finalised the [share purchase agreement] overnight."},
+{"c": "Deals und M&A", "w": "share deal", "a": [], "d": "Anteilskauf", "s": "In a [share deal], the buyer takes over the legal entity."},
+{"c": "Deals und M&A", "w": "asset deal", "a": [], "d": "Kauf einzelner Wirtschaftsgüter", "s": "In an [asset deal], the buyer picks the assets it wants."},
+{"c": "Deals und M&A", "w": "enterprise value", "a": [], "d": "Unternehmenswert, Gesamtunternehmenswert", "s": "[Enterprise value] includes net debt."},
+{"c": "Deals und M&A", "w": "purchase price allocation", "a": ["ppa"], "d": "Kaufpreisaufteilung", "s": "The [purchase price allocation] identified several brands."},
+{"c": "Deals und M&A", "w": "earn-out", "a": ["earnout"], "d": "erfolgsabhängiger Kaufpreisbestandteil", "s": "An [earn-out] ties part of the price to future performance."},
+{"c": "Deals und M&A", "w": "closing", "a": [], "d": "Vollzug (einer Transaktion)", "s": "The purchase price is payable at [closing]."},
+{"c": "Deals und M&A", "w": "representations and warranties", "a": ["reps and warranties"], "d": "Zusicherungen und Garantien", "s": "The seller gave extensive [representations and warranties]."},
+{"c": "Deals und M&A", "w": "indemnity", "a": [], "d": "Freistellung, Schadloshaltung", "s": "The buyer asked for a tax [indemnity]."},
+{"c": "Deals und M&A", "w": "liability cap", "a": ["cap on liability"], "d": "Haftungsobergrenze", "s": "The parties agreed on a [liability cap] of five million euros."},
+{"c": "Deals und M&A", "w": "condition precedent", "a": [], "d": "aufschiebende Bedingung", "s": "Antitrust approval is a [condition precedent] to the deal."},
+{"c": "Deals und M&A", "w": "antitrust approval", "a": ["merger clearance"], "d": "kartellrechtliche Freigabe", "s": "The transaction is still awaiting [antitrust approval]."},
+{"c": "Deals und M&A", "w": "synergies", "a": [], "d": "Synergien, Verbundeffekte", "s": "The expected [synergies] failed to materialise."},
+{"c": "Deals und M&A", "w": "carve-out", "a": ["carveout"], "d": "Herauslösung eines Geschäftsbereichs", "s": "The [carve-out] of the chemicals division took a year."},
+{"c": "Deals und M&A", "w": "spin-off", "a": ["spinoff"], "d": "Abspaltung, Ausgründung", "s": "Shareholders received stock in the [spin-off]."},
+{"c": "Deals und M&A", "w": "divestiture", "a": ["divestment"], "d": "Veräußerung, Desinvestition", "s": "The [divestiture] of the food business raised two billion euros."},
+{"c": "Deals und M&A", "w": "stake", "a": [], "d": "Beteiligung, Anteil", "s": "The fund holds a thirty per cent [stake] in the start-up."},
+{"c": "Deals und M&A", "w": "majority shareholder", "a": ["controlling shareholder"], "d": "Mehrheitsgesellschafter", "s": "The [majority shareholder] can appoint the board."},
+{"c": "Deals und M&A", "w": "minority interest", "a": ["non-controlling interest"], "d": "Minderheitsbeteiligung", "s": "He sold his [minority interest] to the founder."},
+{"c": "Deals und M&A", "w": "leveraged buyout", "a": ["lbo", "leveraged buy-out"], "d": "fremdfinanzierte Übernahme", "s": "In a [leveraged buyout], most of the price is financed with debt."},
+{"c": "Deals und M&A", "w": "private equity", "a": [], "d": "außerbörsliches Beteiligungskapital", "s": "The company was bought by a [private equity] firm."},
+{"c": "Deals und M&A", "w": "initial public offering", "a": ["ipo"], "d": "Börsengang", "s": "The [initial public offering] was heavily oversubscribed."},
+{"c": "Deals und M&A", "w": "exit strategy", "a": [], "d": "Ausstiegsstrategie", "s": "Investors want to see a clear [exit strategy]."},
+{"c": "Deals und M&A", "w": "valuation", "a": [], "d": "(Unternehmens-)Bewertung", "s": "The [valuation] is based on discounted cash flows."},
+{"c": "Deals und M&A", "w": "multiple", "a": [], "d": "Bewertungsmultiplikator", "s": "Software firms often trade at a high [multiple] of revenue."},
+{"c": "Deals und M&A", "w": "data room", "a": [], "d": "Datenraum", "s": "All contracts were uploaded to the virtual [data room]."},
+{"c": "Deals und M&A", "w": "red flag", "a": [], "d": "Warnsignal", "s": "Missing contracts are a major [red flag]."},
+{"c": "Deals und M&A", "w": "deal breaker", "a": ["dealbreaker", "deal-breaker"], "d": "K.-o.-Kriterium", "s": "The pending lawsuit turned out to be a [deal breaker]."},
+{"c": "Deals und M&A", "w": "bidder", "a": [], "d": "Bieter", "s": "The highest [bidder] withdrew at the last minute."},
+{"c": "Deals und M&A", "w": "to undergo a restructuring", "a": [], "d": "umstrukturiert werden", "s": "The group will [undergo a restructuring] before the sale."},
+{"c": "Deals und M&A", "w": "to raise capital", "a": ["to raise funds"], "d": "Kapital beschaffen", "s": "The start-up needs to [raise capital] by June."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "agenda", "a": [], "d": "Tagesordnung", "s": "Please send me your items for the [agenda] by Friday."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "minutes", "a": [], "d": "Protokoll (einer Sitzung)", "s": "Who is taking the [minutes] today?"},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to chair a meeting", "a": [], "d": "eine Sitzung leiten", "s": "Anna will [chair the meeting] in my absence."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to postpone", "a": ["to put off"], "d": "verschieben (auf später)", "s": "We had to [postpone] the call until next week."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to bring forward", "a": ["to move up"], "d": "vorziehen (Termin)", "s": "Could we [bring forward] the meeting to Monday?"},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to follow up on", "a": [], "d": "nachfassen, nachhaken bei", "s": "I am writing to [follow up on] our conversation last week."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to touch base", "a": [], "d": "sich kurz austauschen", "s": "Let's [touch base] before the client call."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to get the ball rolling", "a": [], "d": "den Stein ins Rollen bringen", "s": "I'll draft a proposal to [get the ball rolling]."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to be on the same page", "a": [], "d": "einer Meinung sein, auf demselben Stand sein", "s": "I want to make sure we [are on the same page]."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to take the floor", "a": [], "d": "das Wort ergreifen", "s": "The CFO [took the floor] after the break."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to digress", "a": [], "d": "abschweifen", "s": "I'm [digressing]; let's get back to the figures."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to elaborate on", "a": [], "d": "näher ausführen", "s": "Could you [elaborate on] the second point?"},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to sum up", "a": ["to summarise", "to summarize"], "d": "zusammenfassen", "s": "To [sum up], we need more time and a bigger budget."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "any other business", "a": ["aob"], "d": "Verschiedenes (Tagesordnungspunkt)", "s": "Let's move on to [any other business]."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "action item", "a": ["action point"], "d": "Aufgabe (aus einer Besprechung)", "s": "Each [action item] has an owner and a deadline."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "deliverable", "a": [], "d": "(vereinbartes) Arbeitsergebnis", "s": "The final report is the most important [deliverable]."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "bottleneck", "a": [], "d": "Engpass", "s": "Legal review is the [bottleneck] in this process."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "tight deadline", "a": [], "d": "knappe Frist", "s": "We are working to a [tight deadline]."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "at short notice", "a": ["on short notice"], "d": "kurzfristig", "s": "Thank you for meeting me [at short notice]."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "please find attached", "a": ["please find enclosed"], "d": "anbei erhalten Sie", "s": "[Please find attached] the signed contract."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "at your earliest convenience", "a": [], "d": "sobald es Ihnen möglich ist", "s": "Please reply [at your earliest convenience]."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "with regard to", "a": ["regarding", "with respect to"], "d": "in Bezug auf, bezüglich", "s": "I have a question [with regard to] your invoice."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "on behalf of", "a": [], "d": "im Namen von, im Auftrag von", "s": "I am writing [on behalf of] our managing director."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to look forward to", "a": [], "d": "sich freuen auf", "s": "I [look forward to] hearing from you."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to apologise for", "a": ["to apologize for", "to apologise", "to apologize"], "d": "sich entschuldigen für", "s": "We [apologise for] the delay in responding."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to acknowledge receipt", "a": [], "d": "den Eingang bestätigen", "s": "Please [acknowledge receipt] of this email."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to clarify", "a": [], "d": "klären, klarstellen", "s": "I would like to [clarify] two points before we sign."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to keep in the loop", "a": ["to keep someone in the loop"], "d": "auf dem Laufenden halten", "s": "All department heads are [kept in the loop]."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "leeway", "a": [], "d": "Spielraum", "s": "The contract leaves us little [leeway] on pricing."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "bargaining power", "a": ["bargaining position"], "d": "Verhandlungsmacht", "s": "Large retailers have a lot of [bargaining power]."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "concession", "a": [], "d": "Zugeständnis", "s": "Neither side was willing to make a [concession]."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "counteroffer", "a": ["counter-offer", "counterproposal"], "d": "Gegenangebot", "s": "They came back with a [counteroffer] the next day."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "stalemate", "a": ["deadlock", "impasse"], "d": "Pattsituation, Stillstand", "s": "The talks have reached a [stalemate]."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "win-win situation", "a": [], "d": "Situation, von der beide profitieren", "s": "A longer contract would be a [win-win situation]."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to meet halfway", "a": [], "d": "sich auf halbem Weg entgegenkommen", "s": "Both parties agreed to [meet halfway] on the price."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to strike a deal", "a": [], "d": "eine Einigung erzielen, ein Geschäft abschließen", "s": "After weeks of talks, they [struck a deal]."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "to compromise on", "a": [], "d": "Kompromisse machen bei", "s": "We cannot [compromise on] quality."},
+{"c": "Meetings, E-Mails und Verhandlung", "w": "non-negotiable", "a": [], "d": "nicht verhandelbar", "s": "The delivery date is [non-negotiable]."}], "es": [{"c": "A1", "w": "hola", "a": [], "d": "hallo", "s": "¡[Hola]! ¿Qué tal?", "t": "Hallo! Wie geht's?"},
+{"c": "A1", "w": "gracias", "a": [], "d": "danke", "s": "Muchas [gracias] por la ayuda.", "t": "Vielen Dank für die Hilfe."},
+{"c": "A1", "w": "por favor", "a": [], "d": "bitte", "s": "Un café, [por favor].", "t": "Einen Kaffee, bitte."},
+{"c": "A1", "w": "la casa", "a": [], "d": "Haus", "s": "Mi [casa] es pequeña.", "t": "Mein Haus ist klein."},
+{"c": "A1", "w": "el agua", "a": [], "d": "Wasser (feminin, trotzdem „el“)", "s": "El [agua] está fría.", "t": "Das Wasser ist kalt."},
+{"c": "A1", "w": "la comida", "a": [], "d": "Essen, Mahlzeit", "s": "La [comida] está muy buena.", "t": "Das Essen ist sehr gut."},
+{"c": "A1", "w": "el amigo", "a": [], "d": "Freund", "s": "Mi [amigo] vive en Madrid.", "t": "Mein Freund wohnt in Madrid."},
+{"c": "A1", "w": "la familia", "a": [], "d": "Familie", "s": "Mi [familia] es grande.", "t": "Meine Familie ist groß."},
+{"c": "A1", "w": "el trabajo", "a": [], "d": "Arbeit", "s": "El [trabajo] empieza a las nueve.", "t": "Die Arbeit beginnt um neun."},
+{"c": "A1", "w": "la calle", "a": [], "d": "Straße", "s": "Vivo en una [calle] tranquila.", "t": "Ich wohne in einer ruhigen Straße."},
+{"c": "A1", "w": "el día", "a": [], "d": "Tag", "s": "Hoy es un buen [día].", "t": "Heute ist ein guter Tag."},
+{"c": "A1", "w": "la noche", "a": [], "d": "Nacht, Abend", "s": "Por la [noche] leo un libro.", "t": "Abends lese ich ein Buch."},
+{"c": "A1", "w": "el dinero", "a": [], "d": "Geld", "s": "No tengo [dinero].", "t": "Ich habe kein Geld."},
+{"c": "A1", "w": "ser", "a": [], "d": "sein (dauerhaft, Eigenschaft)", "s": "Yo [soy] de Alemania.", "t": "Ich komme aus Deutschland."},
+{"c": "A1", "w": "estar", "a": [], "d": "sein (Zustand, Ort)", "s": "¿Dónde [está] el baño?", "t": "Wo ist die Toilette?"},
+{"c": "A1", "w": "tener", "a": [], "d": "haben", "s": "[Tengo] dos hermanos.", "t": "Ich habe zwei Brüder."},
+{"c": "A1", "w": "ir", "a": [], "d": "gehen, fahren", "s": "[Voy] a la playa.", "t": "Ich gehe zum Strand."},
+{"c": "A1", "w": "hablar", "a": [], "d": "sprechen", "s": "¿[Hablas] español?", "t": "Sprichst du Spanisch?"},
+{"c": "A1", "w": "comer", "a": [], "d": "essen", "s": "Nosotros [comemos] a las dos.", "t": "Wir essen um zwei."},
+{"c": "A1", "w": "beber", "a": [], "d": "trinken", "s": "Ella [bebe] un zumo.", "t": "Sie trinkt einen Saft."},
+{"c": "A1", "w": "vivir", "a": [], "d": "leben, wohnen", "s": "Mis padres [viven] en Sevilla.", "t": "Meine Eltern leben in Sevilla."},
+{"c": "A1", "w": "querer", "a": [], "d": "wollen, lieben", "s": "[Quiero] un helado.", "t": "Ich möchte ein Eis."},
+{"c": "A1", "w": "grande", "a": [], "d": "groß", "s": "Es una ciudad muy [grande].", "t": "Es ist eine sehr große Stadt."},
+{"c": "A1", "w": "hoy", "a": [], "d": "heute", "s": "[Hoy] hace sol.", "t": "Heute scheint die Sonne."},
+{"c": "A1", "w": "siempre", "a": [], "d": "immer", "s": "Mi hermana [siempre] llega tarde.", "t": "Meine Schwester kommt immer zu spät."},
+{"c": "A2", "w": "el viaje", "a": [], "d": "Reise", "s": "El [viaje] a Perú fue increíble.", "t": "Die Reise nach Peru war unglaublich."},
+{"c": "A2", "w": "el billete", "a": ["el boleto"], "d": "Fahrkarte, Ticket", "s": "He comprado un [billete] de ida y vuelta.", "t": "Ich habe eine Hin- und Rückfahrkarte gekauft."},
+{"c": "A2", "w": "la cuenta", "a": [], "d": "Rechnung, Konto", "s": "Camarero, la [cuenta], por favor.", "t": "Herr Ober, die Rechnung, bitte."},
+{"c": "A2", "w": "la habitación", "a": [], "d": "Zimmer", "s": "La [habitación] tiene vistas al mar.", "t": "Das Zimmer hat Meerblick."},
+{"c": "A2", "w": "el tiempo", "a": [], "d": "Zeit, Wetter", "s": "Hoy no tengo [tiempo].", "t": "Heute habe ich keine Zeit."},
+{"c": "A2", "w": "la ropa", "a": [], "d": "Kleidung", "s": "Necesito [ropa] nueva para el invierno.", "t": "Ich brauche neue Kleidung für den Winter."},
+{"c": "A2", "w": "la cocina", "a": [], "d": "Küche", "s": "Mi padre está en la [cocina].", "t": "Mein Vater ist in der Küche."},
+{"c": "A2", "w": "el vecino", "a": [], "d": "Nachbar", "s": "El [vecino] toca la guitarra.", "t": "Der Nachbar spielt Gitarre."},
+{"c": "A2", "w": "el cumpleaños", "a": [], "d": "Geburtstag", "s": "Mañana es mi [cumpleaños].", "t": "Morgen ist mein Geburtstag."},
+{"c": "A2", "w": "la tienda", "a": [], "d": "Laden, Geschäft", "s": "La [tienda] abre a las diez.", "t": "Der Laden öffnet um zehn."},
+{"c": "A2", "w": "aprender", "a": [], "d": "lernen", "s": "Quiero [aprender] a cocinar.", "t": "Ich will kochen lernen."},
+{"c": "A2", "w": "levantarse", "a": [], "d": "aufstehen", "s": "[Me levanto] a las siete.", "t": "Ich stehe um sieben auf."},
+{"c": "A2", "w": "buscar", "a": [], "d": "suchen", "s": "Estoy [buscando] mis llaves.", "t": "Ich suche meine Schlüssel."},
+{"c": "A2", "w": "encontrar", "a": [], "d": "finden", "s": "No [encuentro] mi móvil.", "t": "Ich finde mein Handy nicht."},
+{"c": "A2", "w": "pagar", "a": [], "d": "bezahlen", "s": "¿Puedo [pagar] con tarjeta?", "t": "Kann ich mit Karte zahlen?"},
+{"c": "A2", "w": "olvidar", "a": [], "d": "vergessen", "s": "No quiero [olvidar] tu nombre.", "t": "Ich will deinen Namen nicht vergessen."},
+{"c": "A2", "w": "ayudar", "a": [], "d": "helfen", "s": "¿Me puedes [ayudar], por favor?", "t": "Kannst du mir bitte helfen?"},
+{"c": "A2", "w": "conocer", "a": [], "d": "kennen, kennenlernen", "s": "¿[Conoces] a mi prima?", "t": "Kennst du meine Cousine?"},
+{"c": "A2", "w": "enfermo", "a": [], "d": "krank", "s": "Pedro está [enfermo] y no viene.", "t": "Pedro ist krank und kommt nicht."},
+{"c": "A2", "w": "barato", "a": [], "d": "billig, günstig", "s": "Este hotel es [barato] y limpio.", "t": "Dieses Hotel ist günstig und sauber."},
+{"c": "A2", "w": "lleno", "a": [], "d": "voll", "s": "El autobús está [lleno].", "t": "Der Bus ist voll."},
+{"c": "A2", "w": "cansado", "a": [], "d": "müde", "s": "Estoy muy [cansado] después del trabajo.", "t": "Ich bin nach der Arbeit sehr müde."},
+{"c": "A2", "w": "ayer", "a": [], "d": "gestern", "s": "[Ayer] fuimos al cine.", "t": "Gestern waren wir im Kino."},
+{"c": "A2", "w": "todavía", "a": ["aún"], "d": "noch, immer noch", "s": "[Todavía] no he comido.", "t": "Ich habe noch nicht gegessen."},
+{"c": "A2", "w": "a menudo", "a": ["con frecuencia", "frecuentemente"], "d": "oft", "s": "Voy [a menudo] al gimnasio.", "t": "Ich gehe oft ins Fitnessstudio."},
+{"c": "B1", "w": "el desarrollo", "a": [], "d": "Entwicklung", "s": "El [desarrollo] de la ciudad fue muy rápido.", "t": "Die Entwicklung der Stadt war sehr schnell."},
+{"c": "B1", "w": "la ventaja", "a": [], "d": "Vorteil", "s": "La [ventaja] de vivir aquí es el clima.", "t": "Der Vorteil, hier zu leben, ist das Klima."},
+{"c": "B1", "w": "el medio ambiente", "a": [], "d": "Umwelt", "s": "Debemos proteger el [medio ambiente].", "t": "Wir müssen die Umwelt schützen."},
+{"c": "B1", "w": "la salud", "a": [], "d": "Gesundheit", "s": "Fumar es malo para la [salud].", "t": "Rauchen schadet der Gesundheit."},
+{"c": "B1", "w": "el consejo", "a": [], "d": "Rat, Ratschlag", "s": "Me dio un buen [consejo].", "t": "Er gab mir einen guten Rat."},
+{"c": "B1", "w": "el sueldo", "a": ["el salario"], "d": "Gehalt", "s": "Con mi [sueldo] no puedo alquilar ese piso.", "t": "Mit meinem Gehalt kann ich diese Wohnung nicht mieten."},
+{"c": "B1", "w": "la empresa", "a": [], "d": "Unternehmen, Firma", "s": "Trabaja en una [empresa] alemana.", "t": "Sie arbeitet in einem deutschen Unternehmen."},
+{"c": "B1", "w": "la entrevista", "a": [], "d": "Interview, Vorstellungsgespräch", "s": "Mañana tengo una [entrevista] de trabajo.", "t": "Morgen habe ich ein Vorstellungsgespräch."},
+{"c": "B1", "w": "la costumbre", "a": [], "d": "Gewohnheit, Brauch", "s": "Es una [costumbre] muy antigua.", "t": "Das ist ein sehr alter Brauch."},
+{"c": "B1", "w": "el esfuerzo", "a": [], "d": "Anstrengung, Mühe", "s": "Aprobar el examen exige mucho [esfuerzo].", "t": "Die Prüfung zu bestehen erfordert viel Anstrengung."},
+{"c": "B1", "w": "conseguir", "a": [], "d": "erreichen, bekommen, schaffen", "s": "Por fin [conseguí] entradas para el concierto.", "t": "Endlich habe ich Karten für das Konzert bekommen."},
+{"c": "B1", "w": "mejorar", "a": [], "d": "verbessern", "s": "Quiero [mejorar] mi español.", "t": "Ich möchte mein Spanisch verbessern."},
+{"c": "B1", "w": "quejarse", "a": [], "d": "sich beschweren", "s": "Los clientes [se quejan] del ruido.", "t": "Die Kunden beschweren sich über den Lärm."},
+{"c": "B1", "w": "darse cuenta", "a": [], "d": "merken, bemerken", "s": "No [me di cuenta] del error.", "t": "Ich habe den Fehler nicht bemerkt."},
+{"c": "B1", "w": "echar de menos", "a": ["extrañar"], "d": "vermissen", "s": "[Echo de menos] a mi familia.", "t": "Ich vermisse meine Familie."},
+{"c": "B1", "w": "ahorrar", "a": [], "d": "sparen", "s": "Estamos [ahorrando] para comprar un coche.", "t": "Wir sparen, um ein Auto zu kaufen."},
+{"c": "B1", "w": "mudarse", "a": [], "d": "umziehen", "s": "El año que viene [nos mudamos] a Valencia.", "t": "Nächstes Jahr ziehen wir nach Valencia um."},
+{"c": "B1", "w": "evitar", "a": [], "d": "vermeiden", "s": "Para [evitar] problemas, llama antes.", "t": "Um Probleme zu vermeiden, ruf vorher an."},
+{"c": "B1", "w": "orgulloso", "a": [], "d": "stolz", "s": "Mi padre está [orgulloso] de mí.", "t": "Mein Vater ist stolz auf mich."},
+{"c": "B1", "w": "suficiente", "a": ["bastante"], "d": "genug, ausreichend", "s": "No hay [suficiente] espacio para todos.", "t": "Es gibt nicht genug Platz für alle."},
+{"c": "B1", "w": "peligroso", "a": [], "d": "gefährlich", "s": "Es [peligroso] nadar aquí.", "t": "Es ist gefährlich, hier zu schwimmen."},
+{"c": "B1", "w": "de repente", "a": ["de pronto"], "d": "plötzlich", "s": "[De repente] empezó a llover.", "t": "Plötzlich fing es an zu regnen."},
+{"c": "B1", "w": "sin embargo", "a": ["no obstante"], "d": "jedoch, trotzdem", "s": "Es caro; [sin embargo], vale la pena.", "t": "Es ist teuer, aber es lohnt sich trotzdem."},
+{"c": "B1", "w": "a pesar de", "a": [], "d": "trotz", "s": "Salimos [a pesar de] la lluvia.", "t": "Wir sind trotz des Regens ausgegangen."},
+{"c": "B1", "w": "mientras", "a": [], "d": "während", "s": "Escucho música [mientras] cocino.", "t": "Ich höre Musik, während ich koche."},
+{"c": "B2", "w": "el presupuesto", "a": [], "d": "Budget, Kostenvoranschlag", "s": "El [presupuesto] no alcanza para la obra.", "t": "Das Budget reicht nicht für den Bau."},
+{"c": "B2", "w": "la herramienta", "a": [], "d": "Werkzeug", "s": "El diccionario es una [herramienta] útil.", "t": "Das Wörterbuch ist ein nützliches Werkzeug."},
+{"c": "B2", "w": "el rendimiento", "a": [], "d": "Leistung, Ertrag", "s": "El [rendimiento] del equipo ha bajado.", "t": "Die Leistung des Teams hat nachgelassen."},
+{"c": "B2", "w": "la huelga", "a": [], "d": "Streik", "s": "Los pilotos están en [huelga].", "t": "Die Piloten streiken."},
+{"c": "B2", "w": "el prejuicio", "a": [], "d": "Vorurteil", "s": "Hay que superar los [prejuicios].", "t": "Man muss Vorurteile überwinden."},
+{"c": "B2", "w": "la desigualdad", "a": [], "d": "Ungleichheit", "s": "La [desigualdad] social sigue creciendo.", "t": "Die soziale Ungleichheit wächst weiter."},
+{"c": "B2", "w": "el acuerdo", "a": [], "d": "Vereinbarung, Einigung", "s": "Las partes llegaron a un [acuerdo].", "t": "Die Parteien kamen zu einer Einigung."},
+{"c": "B2", "w": "la amenaza", "a": [], "d": "Bedrohung, Drohung", "s": "El cambio climático es una [amenaza] global.", "t": "Der Klimawandel ist eine globale Bedrohung."},
+{"c": "B2", "w": "fomentar", "a": ["promover"], "d": "fördern", "s": "El gobierno quiere [fomentar] el uso de la bicicleta.", "t": "Die Regierung will das Radfahren fördern."},
+{"c": "B2", "w": "disponer de", "a": [], "d": "verfügen über", "s": "No [disponemos de] tiempo suficiente.", "t": "Wir verfügen nicht über genug Zeit."},
+{"c": "B2", "w": "destacar", "a": ["resaltar"], "d": "hervorheben, herausragen", "s": "Cabe [destacar] la calidad del sonido.", "t": "Hervorzuheben ist die Klangqualität."},
+{"c": "B2", "w": "aprovechar", "a": [], "d": "(aus)nutzen", "s": "Hay que [aprovechar] el buen tiempo.", "t": "Man muss das gute Wetter nutzen."},
+{"c": "B2", "w": "arriesgarse", "a": [], "d": "ein Risiko eingehen, sich trauen", "s": "Quien no [se arriesga] no gana.", "t": "Wer nichts wagt, der nichts gewinnt."},
+{"c": "B2", "w": "rechazar", "a": [], "d": "ablehnen", "s": "Ella [rechazó] la oferta sin dudar.", "t": "Sie lehnte das Angebot ohne zu zögern ab."},
+{"c": "B2", "w": "reemplazar", "a": ["sustituir"], "d": "ersetzen", "s": "Las máquinas no pueden [reemplazar] a los médicos.", "t": "Maschinen können Ärzte nicht ersetzen."},
+{"c": "B2", "w": "enfrentarse a", "a": [], "d": "sich stellen, konfrontiert sein mit", "s": "El país [se enfrenta a] una crisis.", "t": "Das Land steht vor einer Krise."},
+{"c": "B2", "w": "tener en cuenta", "a": [], "d": "berücksichtigen", "s": "Debes [tener en cuenta] los gastos.", "t": "Du musst die Kosten berücksichtigen."},
+{"c": "B2", "w": "llevar a cabo", "a": ["realizar"], "d": "durchführen", "s": "El equipo [llevó a cabo] un estudio.", "t": "Das Team führte eine Studie durch."},
+{"c": "B2", "w": "escaso", "a": [], "d": "knapp, spärlich", "s": "El agua es [escasa] en esta región.", "t": "Wasser ist in dieser Region knapp."},
+{"c": "B2", "w": "fiable", "a": ["confiable"], "d": "zuverlässig, vertrauenswürdig", "s": "Es una fuente [fiable].", "t": "Das ist eine zuverlässige Quelle."},
+{"c": "B2", "w": "sostenible", "a": [], "d": "nachhaltig", "s": "Buscamos un modelo de turismo [sostenible].", "t": "Wir suchen ein nachhaltiges Tourismusmodell."},
+{"c": "B2", "w": "actual", "a": [], "d": "aktuell, gegenwärtig", "s": "La situación [actual] es complicada.", "t": "Die aktuelle Lage ist kompliziert."},
+{"c": "B2", "w": "por lo tanto", "a": ["por tanto", "por consiguiente"], "d": "daher, folglich", "s": "No vino; [por lo tanto], empezamos sin él.", "t": "Er kam nicht, daher fingen wir ohne ihn an."},
+{"c": "B2", "w": "en cuanto a", "a": ["con respecto a", "respecto a"], "d": "was ... betrifft", "s": "[En cuanto a] tu pregunta, no tengo respuesta.", "t": "Was deine Frage betrifft: Ich habe keine Antwort."},
+{"c": "B2", "w": "a largo plazo", "a": [], "d": "langfristig", "s": "Es una inversión [a largo plazo].", "t": "Es ist eine langfristige Investition."},
+{"c": "C1", "w": "el matiz", "a": [], "d": "Nuance, Schattierung", "s": "La traducción pierde un [matiz] importante.", "t": "Die Übersetzung verliert eine wichtige Nuance."},
+{"c": "C1", "w": "la índole", "a": [], "d": "Art, Wesen", "s": "Son problemas de [índole] económica.", "t": "Es sind Probleme wirtschaftlicher Art."},
+{"c": "C1", "w": "el auge", "a": [], "d": "Aufschwung, Blütezeit", "s": "El sector vive un momento de [auge].", "t": "Die Branche erlebt einen Aufschwung."},
+{"c": "C1", "w": "la brecha", "a": [], "d": "Kluft, Lücke", "s": "La [brecha] digital afecta a los mayores.", "t": "Die digitale Kluft trifft die Älteren."},
+{"c": "C1", "w": "el trasfondo", "a": [], "d": "Hintergrund (tieferer)", "s": "La novela tiene un [trasfondo] político.", "t": "Der Roman hat einen politischen Hintergrund."},
+{"c": "C1", "w": "la incertidumbre", "a": [], "d": "Ungewissheit, Unsicherheit", "s": "La [incertidumbre] frena las inversiones.", "t": "Die Ungewissheit bremst die Investitionen."},
+{"c": "C1", "w": "el quehacer", "a": [], "d": "Aufgabe, Tätigkeit", "s": "Descansa un poco del [quehacer] diario.", "t": "Erhol dich ein wenig vom täglichen Tun."},
+{"c": "C1", "w": "el desenlace", "a": [], "d": "Ausgang, Auflösung (Geschichte)", "s": "El [desenlace] de la película me sorprendió.", "t": "Das Ende des Films hat mich überrascht."},
+{"c": "C1", "w": "acarrear", "a": [], "d": "mit sich bringen, nach sich ziehen", "s": "Esa decisión puede [acarrear] graves consecuencias.", "t": "Diese Entscheidung kann schwere Folgen nach sich ziehen."},
+{"c": "C1", "w": "plasmar", "a": [], "d": "(künstlerisch) festhalten, umsetzen", "s": "El pintor [plasmó] su dolor en el cuadro.", "t": "Der Maler hielt seinen Schmerz im Bild fest."},
+{"c": "C1", "w": "paliar", "a": ["mitigar"], "d": "lindern, abmildern", "s": "Las ayudas intentan [paliar] la pobreza.", "t": "Die Hilfen sollen die Armut lindern."},
+{"c": "C1", "w": "desempeñar", "a": [], "d": "ausüben, (Rolle) spielen", "s": "Los padres [desempeñan] un papel esencial.", "t": "Die Eltern spielen eine wesentliche Rolle."},
+{"c": "C1", "w": "incidir en", "a": [], "d": "sich auswirken auf", "s": "El estrés [incide en] la salud.", "t": "Stress wirkt sich auf die Gesundheit aus."},
+{"c": "C1", "w": "menospreciar", "a": [], "d": "geringschätzen, unterschätzen", "s": "No hay que [menospreciar] al rival.", "t": "Man darf den Gegner nicht unterschätzen."},
+{"c": "C1", "w": "recabar", "a": [], "d": "einholen, sammeln (Informationen)", "s": "La policía [recabó] pruebas durante meses.", "t": "Die Polizei sammelte monatelang Beweise."},
+{"c": "C1", "w": "entablar", "a": [], "d": "anknüpfen, beginnen (Gespräch)", "s": "Le cuesta [entablar] conversación con desconocidos.", "t": "Es fällt ihm schwer, mit Fremden ins Gespräch zu kommen."},
+{"c": "C1", "w": "dar por sentado", "a": [], "d": "als selbstverständlich ansehen", "s": "No [des por sentado] que vendrá.", "t": "Geh nicht selbstverständlich davon aus, dass er kommt."},
+{"c": "C1", "w": "poner en tela de juicio", "a": ["cuestionar"], "d": "in Frage stellen", "s": "Los expertos [ponen en tela de juicio] los resultados.", "t": "Die Experten stellen die Ergebnisse in Frage."},
+{"c": "C1", "w": "reacio", "a": [], "d": "abgeneigt, widerwillig", "s": "Es [reacio] a los cambios.", "t": "Er ist Veränderungen abgeneigt."},
+{"c": "C1", "w": "imprescindible", "a": ["indispensable"], "d": "unerlässlich, unentbehrlich", "s": "Es [imprescindible] reservar con antelación.", "t": "Es ist unerlässlich, im Voraus zu reservieren."},
+{"c": "C1", "w": "polifacético", "a": [], "d": "vielseitig (Person)", "s": "Es un artista [polifacético]: pinta, canta y escribe.", "t": "Er ist ein vielseitiger Künstler: Er malt, singt und schreibt."},
+{"c": "C1", "w": "ineludible", "a": [], "d": "unausweichlich, unumgänglich", "s": "Tenemos un compromiso [ineludible].", "t": "Wir haben eine unumgängliche Verpflichtung."},
+{"c": "C1", "w": "no obstante", "a": ["sin embargo"], "d": "dennoch, gleichwohl", "s": "El plan es bueno; [no obstante], hay riesgos.", "t": "Der Plan ist gut; dennoch gibt es Risiken."},
+{"c": "C1", "w": "a raíz de", "a": ["como consecuencia de"], "d": "infolge von", "s": "[A raíz de] la crisis, cerraron la fábrica.", "t": "Infolge der Krise wurde die Fabrik geschlossen."},
+{"c": "C1", "w": "en aras de", "a": [], "d": "zugunsten, um ... willen", "s": "Cedieron [en aras de] la paz.", "t": "Sie gaben um des Friedens willen nach."},
+{"c": "C2", "w": "el resquemor", "a": [], "d": "Groll, (innere) Verbitterung", "s": "Aún guarda cierto [resquemor] hacia su hermano.", "t": "Er hegt noch einen gewissen Groll gegen seinen Bruder."},
+{"c": "C2", "w": "la desfachatez", "a": [], "d": "Unverschämtheit", "s": "Tuvo la [desfachatez] de pedirme dinero.", "t": "Er besaß die Unverschämtheit, mich um Geld zu bitten."},
+{"c": "C2", "w": "el ahínco", "a": [], "d": "Eifer, Nachdruck", "s": "Trabajó con [ahínco] hasta terminar la obra.", "t": "Er arbeitete mit Eifer, bis das Werk vollendet war."},
+{"c": "C2", "w": "la zozobra", "a": [], "d": "Bangen, innere Unruhe", "s": "Vivieron semanas de [zozobra] e incertidumbre.", "t": "Sie durchlebten Wochen des Bangens und der Ungewissheit."},
+{"c": "C2", "w": "el quid", "a": ["el meollo"], "d": "Kernpunkt", "s": "Ese es el [quid] de la cuestión.", "t": "Das ist der Kernpunkt der Frage."},
+{"c": "C2", "w": "la idiosincrasia", "a": [], "d": "Eigenart, Wesensart", "s": "El humor forma parte de la [idiosincrasia] del pueblo.", "t": "Der Humor gehört zur Eigenart des Volkes."},
+{"c": "C2", "w": "en vilo", "a": [], "d": "in Atem, in der Schwebe", "s": "La final nos mantuvo [en vilo] hasta el último minuto.", "t": "Das Finale hielt uns bis zur letzten Minute in Atem."},
+{"c": "C2", "w": "soslayar", "a": [], "d": "umgehen, ausweichen", "s": "El ministro intentó [soslayar] la pregunta.", "t": "Der Minister versuchte, der Frage auszuweichen."},
+{"c": "C2", "w": "dilucidar", "a": [], "d": "aufklären, klären", "s": "El juez debe [dilucidar] quién miente.", "t": "Der Richter muss klären, wer lügt."},
+{"c": "C2", "w": "socavar", "a": [], "d": "untergraben", "s": "Los rumores [socavaron] su autoridad.", "t": "Die Gerüchte untergruben seine Autorität."},
+{"c": "C2", "w": "tergiversar", "a": [], "d": "verdrehen, verfälschen", "s": "La prensa [tergiversó] mis palabras.", "t": "Die Presse verdrehte meine Worte."},
+{"c": "C2", "w": "escatimar", "a": [], "d": "knausern, sparen an", "s": "No [escatimaron] esfuerzos para salvarlo.", "t": "Sie scheuten keine Mühe, um ihn zu retten."},
+{"c": "C2", "w": "denostar", "a": [], "d": "schmähen, verunglimpfen", "s": "Es fácil [denostar] a quien no puede defenderse.", "t": "Es ist leicht, jemanden zu schmähen, der sich nicht wehren kann."},
+{"c": "C2", "w": "amedrentar", "a": ["intimidar"], "d": "einschüchtern", "s": "No se dejó [amedrentar] por las amenazas.", "t": "Er ließ sich von den Drohungen nicht einschüchtern."},
+{"c": "C2", "w": "zanjar", "a": [], "d": "beilegen, aus der Welt schaffen", "s": "Por fin [zanjaron] la disputa.", "t": "Endlich legten sie den Streit bei."},
+{"c": "C2", "w": "andarse por las ramas", "a": [], "d": "um den heißen Brei herumreden", "s": "No [te andes por las ramas] y dime la verdad.", "t": "Red nicht um den heißen Brei herum und sag mir die Wahrheit."},
+{"c": "C2", "w": "dar en el clavo", "a": [], "d": "den Nagel auf den Kopf treffen", "s": "Con ese comentario [diste en el clavo].", "t": "Mit dieser Bemerkung hast du den Nagel auf den Kopf getroffen."},
+{"c": "C2", "w": "hacer la vista gorda", "a": [], "d": "ein Auge zudrücken", "s": "El portero [hizo la vista gorda] y nos dejó pasar.", "t": "Der Pförtner drückte ein Auge zu und ließ uns durch."},
+{"c": "C2", "w": "efímero", "a": [], "d": "flüchtig, vergänglich", "s": "La fama suele ser [efímera].", "t": "Ruhm ist meist vergänglich."},
+{"c": "C2", "w": "fehaciente", "a": [], "d": "nachweislich, beweiskräftig", "s": "No existe prueba [fehaciente] de ello.", "t": "Dafür gibt es keinen stichhaltigen Beweis."},
+{"c": "C2", "w": "baladí", "a": [], "d": "belanglos, unerheblich", "s": "No es una cuestión [baladí].", "t": "Das ist keine belanglose Frage."},
+{"c": "C2", "w": "acérrimo", "a": [], "d": "erbittert, eingefleischt", "s": "Es un defensor [acérrimo] de la libertad.", "t": "Er ist ein eingefleischter Verfechter der Freiheit."},
+{"c": "C2", "w": "somero", "a": [], "d": "oberflächlich, kurz", "s": "Hizo un análisis [somero] del texto.", "t": "Er machte eine oberflächliche Analyse des Textes."},
+{"c": "C2", "w": "a sabiendas de", "a": [], "d": "wohl wissend um", "s": "Mintió [a sabiendas de] las consecuencias.", "t": "Er log, wohl wissend um die Folgen."},
+{"c": "C2", "w": "so pena de", "a": [], "d": "bei Strafe von, andernfalls droht", "s": "Hay que cumplir el plazo, [so pena de] sanción.", "t": "Die Frist ist einzuhalten, sonst droht eine Sanktion."}], "nl": [{"c": "A1", "w": "hallo", "a": ["hoi"], "d": "hallo", "s": "[Hallo], hoe gaat het?", "t": "Hallo, wie geht's?"},
+{"c": "A1", "w": "dank je wel", "a": ["dankjewel", "bedankt"], "d": "danke (per Du)", "s": "[Dank je wel] voor je hulp.", "t": "Danke für deine Hilfe."},
+{"c": "A1", "w": "alsjeblieft", "a": [], "d": "bitte (per Du)", "s": "Een koffie, [alsjeblieft].", "t": "Einen Kaffee, bitte."},
+{"c": "A1", "w": "het huis", "a": [], "d": "Haus", "s": "Wij hebben een groot [huis].", "t": "Wir haben ein großes Haus."},
+{"c": "A1", "w": "het water", "a": [], "d": "Wasser", "s": "Ik drink elke dag veel [water].", "t": "Ich trinke jeden Tag viel Wasser."},
+{"c": "A1", "w": "het eten", "a": [], "d": "Essen", "s": "Het [eten] is klaar.", "t": "Das Essen ist fertig."},
+{"c": "A1", "w": "de vriend", "a": [], "d": "Freund", "s": "Mijn [vriend] woont in Utrecht.", "t": "Mein Freund wohnt in Utrecht."},
+{"c": "A1", "w": "het kind", "a": [], "d": "Kind", "s": "Het [kind] speelt buiten.", "t": "Das Kind spielt draußen."},
+{"c": "A1", "w": "de straat", "a": [], "d": "Straße", "s": "De winkel is in deze [straat].", "t": "Der Laden ist in dieser Straße."},
+{"c": "A1", "w": "de fiets", "a": [], "d": "Fahrrad", "s": "Ik ga met de [fiets] naar school.", "t": "Ich fahre mit dem Fahrrad zur Schule."},
+{"c": "A1", "w": "de dag", "a": [], "d": "Tag", "s": "Het is een mooie [dag].", "t": "Es ist ein schöner Tag."},
+{"c": "A1", "w": "de winkel", "a": [], "d": "Laden, Geschäft", "s": "De [winkel] is open.", "t": "Der Laden ist geöffnet."},
+{"c": "A1", "w": "het geld", "a": [], "d": "Geld", "s": "Ik heb geen [geld] bij me.", "t": "Ich habe kein Geld dabei."},
+{"c": "A1", "w": "zijn", "a": [], "d": "sein (Verb)", "s": "Wij [zijn] in Amsterdam.", "t": "Wir sind in Amsterdam."},
+{"c": "A1", "w": "hebben", "a": [], "d": "haben", "s": "Ik [heb] twee broers.", "t": "Ich habe zwei Brüder."},
+{"c": "A1", "w": "gaan", "a": [], "d": "gehen, fahren", "s": "Wij [gaan] naar het strand.", "t": "Wir gehen zum Strand."},
+{"c": "A1", "w": "praten", "a": ["spreken"], "d": "reden, sprechen", "s": "Zij [praten] over het weer.", "t": "Sie reden über das Wetter."},
+{"c": "A1", "w": "eten", "a": [], "d": "essen", "s": "Wij [eten] om zes uur.", "t": "Wir essen um sechs Uhr."},
+{"c": "A1", "w": "drinken", "a": [], "d": "trinken", "s": "Wat wil je [drinken]?", "t": "Was möchtest du trinken?"},
+{"c": "A1", "w": "wonen", "a": [], "d": "wohnen", "s": "Ik [woon] in Duitsland.", "t": "Ich wohne in Deutschland."},
+{"c": "A1", "w": "willen", "a": [], "d": "wollen", "s": "[Wil] je een kopje thee?", "t": "Möchtest du eine Tasse Tee?"},
+{"c": "A1", "w": "klein", "a": [], "d": "klein", "s": "Het is een [klein] dorp.", "t": "Es ist ein kleines Dorf."},
+{"c": "A1", "w": "lekker", "a": [], "d": "lecker, angenehm", "s": "De soep is heel [lekker].", "t": "Die Suppe ist sehr lecker."},
+{"c": "A1", "w": "vandaag", "a": [], "d": "heute", "s": "[Vandaag] schijnt de zon.", "t": "Heute scheint die Sonne."},
+{"c": "A1", "w": "altijd", "a": [], "d": "immer", "s": "Mijn zus komt [altijd] te laat.", "t": "Meine Schwester kommt immer zu spät."},
+{"c": "A2", "w": "de reis", "a": [], "d": "Reise", "s": "De [reis] duurt drie uur.", "t": "Die Reise dauert drei Stunden."},
+{"c": "A2", "w": "het kaartje", "a": [], "d": "Ticket, Eintrittskarte", "s": "Heb je al een [kaartje] gekocht?", "t": "Hast du schon ein Ticket gekauft?"},
+{"c": "A2", "w": "de rekening", "a": [], "d": "Rechnung, Konto", "s": "Mag ik de [rekening], alstublieft?", "t": "Kann ich bitte die Rechnung haben?"},
+{"c": "A2", "w": "de kamer", "a": [], "d": "Zimmer", "s": "Mijn [kamer] is op de tweede verdieping.", "t": "Mein Zimmer ist im zweiten Stock."},
+{"c": "A2", "w": "het weer", "a": [], "d": "Wetter", "s": "Het [weer] is vandaag slecht.", "t": "Das Wetter ist heute schlecht."},
+{"c": "A2", "w": "de kleren", "a": ["de kleding"], "d": "Kleidung", "s": "Ik heb nieuwe [kleren] nodig.", "t": "Ich brauche neue Kleidung."},
+{"c": "A2", "w": "de keuken", "a": [], "d": "Küche", "s": "Mijn vader is in de [keuken].", "t": "Mein Vater ist in der Küche."},
+{"c": "A2", "w": "de buurman", "a": [], "d": "Nachbar", "s": "De [buurman] heeft een grote hond.", "t": "Der Nachbar hat einen großen Hund."},
+{"c": "A2", "w": "de verjaardag", "a": [], "d": "Geburtstag", "s": "Morgen is mijn [verjaardag].", "t": "Morgen ist mein Geburtstag."},
+{"c": "A2", "w": "het ontbijt", "a": [], "d": "Frühstück", "s": "Het [ontbijt] begint om acht uur.", "t": "Das Frühstück beginnt um acht Uhr."},
+{"c": "A2", "w": "leren", "a": [], "d": "lernen, lehren", "s": "Ik wil Nederlands [leren].", "t": "Ich möchte Niederländisch lernen."},
+{"c": "A2", "w": "opstaan", "a": [], "d": "aufstehen", "s": "Morgen moet ik vroeg [opstaan].", "t": "Morgen muss ich früh aufstehen."},
+{"c": "A2", "w": "zoeken", "a": [], "d": "suchen", "s": "Ik [zoek] mijn sleutels.", "t": "Ich suche meine Schlüssel."},
+{"c": "A2", "w": "vinden", "a": [], "d": "finden", "s": "Ik kan mijn telefoon niet [vinden].", "t": "Ich kann mein Handy nicht finden."},
+{"c": "A2", "w": "betalen", "a": [], "d": "bezahlen", "s": "Kan ik met pin [betalen]?", "t": "Kann ich mit Karte bezahlen?"},
+{"c": "A2", "w": "vergeten", "a": [], "d": "vergessen", "s": "Ik ben zijn naam [vergeten].", "t": "Ich habe seinen Namen vergessen."},
+{"c": "A2", "w": "helpen", "a": [], "d": "helfen", "s": "Kun je me even [helpen]?", "t": "Kannst du mir kurz helfen?"},
+{"c": "A2", "w": "begrijpen", "a": ["snappen"], "d": "verstehen", "s": "Ik [begrijp] de vraag niet.", "t": "Ich verstehe die Frage nicht."},
+{"c": "A2", "w": "ziek", "a": [], "d": "krank", "s": "Pieter is [ziek] en blijft thuis.", "t": "Pieter ist krank und bleibt zu Hause."},
+{"c": "A2", "w": "goedkoop", "a": [], "d": "billig, günstig", "s": "Dit hotel is [goedkoop] en schoon.", "t": "Dieses Hotel ist günstig und sauber."},
+{"c": "A2", "w": "moe", "a": [], "d": "müde", "s": "Ik ben [moe] na het werk.", "t": "Ich bin nach der Arbeit müde."},
+{"c": "A2", "w": "gezellig", "a": [], "d": "gemütlich, nett", "s": "Het was een heel [gezellig] feest.", "t": "Es war ein sehr nettes Fest."},
+{"c": "A2", "w": "gisteren", "a": [], "d": "gestern", "s": "[Gisteren] waren we in de stad.", "t": "Gestern waren wir in der Stadt."},
+{"c": "A2", "w": "misschien", "a": [], "d": "vielleicht", "s": "[Misschien] gaat het morgen regenen.", "t": "Vielleicht regnet es morgen."},
+{"c": "A2", "w": "vaak", "a": ["dikwijls"], "d": "oft", "s": "Ik ga [vaak] naar de sportschool.", "t": "Ich gehe oft ins Fitnessstudio."},
+{"c": "B1", "w": "de ontwikkeling", "a": [], "d": "Entwicklung", "s": "De [ontwikkeling] van de stad gaat snel.", "t": "Die Entwicklung der Stadt geht schnell voran."},
+{"c": "B1", "w": "het voordeel", "a": [], "d": "Vorteil", "s": "Een groot [voordeel] is de lage prijs.", "t": "Ein großer Vorteil ist der niedrige Preis."},
+{"c": "B1", "w": "het milieu", "a": [], "d": "Umwelt", "s": "Vliegen is slecht voor het [milieu].", "t": "Fliegen ist schlecht für die Umwelt."},
+{"c": "B1", "w": "de gezondheid", "a": [], "d": "Gesundheit", "s": "Roken is slecht voor de [gezondheid].", "t": "Rauchen ist schlecht für die Gesundheit."},
+{"c": "B1", "w": "het advies", "a": [], "d": "Rat, Ratschlag", "s": "Zij gaf me een goed [advies].", "t": "Sie gab mir einen guten Rat."},
+{"c": "B1", "w": "het salaris", "a": ["het loon"], "d": "Gehalt", "s": "Hij is tevreden met zijn [salaris].", "t": "Er ist mit seinem Gehalt zufrieden."},
+{"c": "B1", "w": "het bedrijf", "a": [], "d": "Unternehmen, Betrieb", "s": "Zij werkt bij een groot [bedrijf].", "t": "Sie arbeitet bei einem großen Unternehmen."},
+{"c": "B1", "w": "de sollicitatie", "a": [], "d": "Bewerbung", "s": "Ik heb mijn [sollicitatie] gisteren verstuurd.", "t": "Ich habe meine Bewerbung gestern abgeschickt."},
+{"c": "B1", "w": "de gewoonte", "a": [], "d": "Gewohnheit", "s": "Roken is een slechte [gewoonte].", "t": "Rauchen ist eine schlechte Gewohnheit."},
+{"c": "B1", "w": "de ervaring", "a": [], "d": "Erfahrung", "s": "Heb je [ervaring] met dit werk?", "t": "Hast du Erfahrung mit dieser Arbeit?"},
+{"c": "B1", "w": "bereiken", "a": [], "d": "erreichen", "s": "Ik kon hem niet [bereiken].", "t": "Ich konnte ihn nicht erreichen."},
+{"c": "B1", "w": "verbeteren", "a": [], "d": "verbessern", "s": "Ik wil mijn uitspraak [verbeteren].", "t": "Ich möchte meine Aussprache verbessern."},
+{"c": "B1", "w": "klagen", "a": [], "d": "klagen, sich beschweren", "s": "De buren [klagen] over het lawaai.", "t": "Die Nachbarn beschweren sich über den Lärm."},
+{"c": "B1", "w": "merken", "a": [], "d": "merken, bemerken", "s": "Hij [merkte] niet dat het regende.", "t": "Er merkte nicht, dass es regnete."},
+{"c": "B1", "w": "missen", "a": [], "d": "vermissen, verpassen", "s": "Ik [mis] mijn familie.", "t": "Ich vermisse meine Familie."},
+{"c": "B1", "w": "sparen", "a": [], "d": "sparen", "s": "Wij [sparen] voor een nieuwe auto.", "t": "Wir sparen für ein neues Auto."},
+{"c": "B1", "w": "verhuizen", "a": [], "d": "umziehen", "s": "Volgend jaar [verhuizen] we naar Breda.", "t": "Nächstes Jahr ziehen wir nach Breda um."},
+{"c": "B1", "w": "voorkomen", "a": [], "d": "verhindern, vermeiden", "s": "We moeten fouten [voorkomen].", "t": "Wir müssen Fehler vermeiden."},
+{"c": "B1", "w": "trots", "a": [], "d": "stolz", "s": "Mijn vader is [trots] op mij.", "t": "Mein Vater ist stolz auf mich."},
+{"c": "B1", "w": "genoeg", "a": ["voldoende"], "d": "genug", "s": "Er is niet [genoeg] plaats voor iedereen.", "t": "Es gibt nicht genug Platz für alle."},
+{"c": "B1", "w": "gevaarlijk", "a": [], "d": "gefährlich", "s": "Het is [gevaarlijk] om hier te zwemmen.", "t": "Es ist gefährlich, hier zu schwimmen."},
+{"c": "B1", "w": "plotseling", "a": ["opeens", "ineens"], "d": "plötzlich", "s": "[Plotseling] ging het licht uit.", "t": "Plötzlich ging das Licht aus."},
+{"c": "B1", "w": "toch", "a": [], "d": "doch, trotzdem", "s": "Het regende, maar we gingen [toch] fietsen.", "t": "Es regnete, aber wir fuhren trotzdem Rad."},
+{"c": "B1", "w": "ondanks", "a": [], "d": "trotz", "s": "We gingen wandelen [ondanks] de regen.", "t": "Wir gingen trotz des Regens wandern."},
+{"c": "B1", "w": "terwijl", "a": [], "d": "während", "s": "Ik luister naar muziek [terwijl] ik kook.", "t": "Ich höre Musik, während ich koche."},
+{"c": "B2", "w": "de begroting", "a": ["het budget"], "d": "Haushalt, Budget", "s": "De gemeente presenteerde de [begroting] voor volgend jaar.", "t": "Die Gemeinde stellte den Haushalt für nächstes Jahr vor."},
+{"c": "B2", "w": "het gereedschap", "a": [], "d": "Werkzeug", "s": "Leg het [gereedschap] terug in de kist.", "t": "Leg das Werkzeug zurück in die Kiste."},
+{"c": "B2", "w": "de prestatie", "a": [], "d": "Leistung", "s": "Dat was een geweldige [prestatie].", "t": "Das war eine großartige Leistung."},
+{"c": "B2", "w": "de staking", "a": [], "d": "Streik", "s": "Door de [staking] rijden er geen treinen.", "t": "Wegen des Streiks fahren keine Züge."},
+{"c": "B2", "w": "het vooroordeel", "a": [], "d": "Vorurteil", "s": "Hij heeft een [vooroordeel] over grote steden.", "t": "Er hat ein Vorurteil gegenüber Großstädten."},
+{"c": "B2", "w": "de ongelijkheid", "a": [], "d": "Ungleichheit", "s": "De sociale [ongelijkheid] neemt toe.", "t": "Die soziale Ungleichheit nimmt zu."},
+{"c": "B2", "w": "de overeenkomst", "a": [], "d": "Vereinbarung, Übereinstimmung", "s": "Beide partijen tekenden de [overeenkomst].", "t": "Beide Parteien unterzeichneten die Vereinbarung."},
+{"c": "B2", "w": "de bedreiging", "a": [], "d": "Bedrohung, Drohung", "s": "Plastic is een [bedreiging] voor het zeeleven.", "t": "Plastik ist eine Bedrohung für das Meeresleben."},
+{"c": "B2", "w": "bevorderen", "a": ["stimuleren"], "d": "fördern", "s": "De overheid wil het fietsen [bevorderen].", "t": "Die Regierung will das Radfahren fördern."},
+{"c": "B2", "w": "beschikken over", "a": [], "d": "verfügen über", "s": "Wij [beschikken over] voldoende middelen.", "t": "Wir verfügen über ausreichende Mittel."},
+{"c": "B2", "w": "benadrukken", "a": [], "d": "betonen, hervorheben", "s": "Ik wil het belang hiervan [benadrukken].", "t": "Ich möchte die Bedeutung davon betonen."},
+{"c": "B2", "w": "beïnvloeden", "a": [], "d": "beeinflussen", "s": "Het weer kan je humeur [beïnvloeden].", "t": "Das Wetter kann deine Laune beeinflussen."},
+{"c": "B2", "w": "afwijzen", "a": [], "d": "ablehnen", "s": "Zij wil het aanbod [afwijzen].", "t": "Sie will das Angebot ablehnen."},
+{"c": "B2", "w": "vervangen", "a": [], "d": "ersetzen", "s": "Robots kunnen artsen niet [vervangen].", "t": "Roboter können Ärzte nicht ersetzen."},
+{"c": "B2", "w": "veroorzaken", "a": [], "d": "verursachen", "s": "Het virus kan koorts [veroorzaken].", "t": "Das Virus kann Fieber verursachen."},
+{"c": "B2", "w": "overwegen", "a": [], "d": "erwägen, in Betracht ziehen", "s": "Wij [overwegen] een huis te kopen.", "t": "Wir erwägen, ein Haus zu kaufen."},
+{"c": "B2", "w": "rekening houden met", "a": [], "d": "berücksichtigen, Rücksicht nehmen auf", "s": "Je moet [rekening houden met] de kosten.", "t": "Du musst die Kosten berücksichtigen."},
+{"c": "B2", "w": "uitvoeren", "a": [], "d": "durchführen, ausführen", "s": "Het team gaat een onderzoek [uitvoeren].", "t": "Das Team wird eine Untersuchung durchführen."},
+{"c": "B2", "w": "schaars", "a": [], "d": "knapp", "s": "Schoon water is in dit gebied [schaars].", "t": "Sauberes Wasser ist in diesem Gebiet knapp."},
+{"c": "B2", "w": "betrouwbaar", "a": [], "d": "zuverlässig, vertrauenswürdig", "s": "Dit is een [betrouwbare] bron.", "t": "Das ist eine zuverlässige Quelle."},
+{"c": "B2", "w": "duurzaam", "a": [], "d": "nachhaltig, haltbar", "s": "Wij kiezen voor [duurzame] energie.", "t": "Wir entscheiden uns für nachhaltige Energie."},
+{"c": "B2", "w": "huidig", "a": [], "d": "heutig, gegenwärtig", "s": "De [huidige] situatie is ingewikkeld.", "t": "Die gegenwärtige Situation ist kompliziert."},
+{"c": "B2", "w": "bovendien", "a": ["daarnaast"], "d": "außerdem", "s": "Het is duur en [bovendien] te klein.", "t": "Es ist teuer und außerdem zu klein."},
+{"c": "B2", "w": "tenzij", "a": [], "d": "es sei denn", "s": "We gaan fietsen, [tenzij] het regent.", "t": "Wir fahren Rad, es sei denn, es regnet."},
+{"c": "B2", "w": "op lange termijn", "a": [], "d": "langfristig", "s": "Dat is [op lange termijn] niet haalbaar.", "t": "Das ist langfristig nicht machbar."},
+{"c": "C1", "w": "de nuance", "a": [], "d": "Nuance", "s": "In dit debat ontbreekt elke [nuance].", "t": "In dieser Debatte fehlt jede Nuance."},
+{"c": "C1", "w": "de aard", "a": [], "d": "Art, Wesen", "s": "De schade is van tijdelijke [aard].", "t": "Der Schaden ist vorübergehender Art."},
+{"c": "C1", "w": "de kloof", "a": [], "d": "Kluft", "s": "De [kloof] tussen arm en rijk groeit.", "t": "Die Kluft zwischen Arm und Reich wächst."},
+{"c": "C1", "w": "het draagvlak", "a": [], "d": "Rückhalt, Akzeptanz (in der Bevölkerung)", "s": "Er is weinig [draagvlak] voor het plan.", "t": "Für den Plan gibt es wenig Rückhalt."},
+{"c": "C1", "w": "het knelpunt", "a": [], "d": "Engpass, Problempunkt", "s": "Het personeelstekort is het grootste [knelpunt].", "t": "Der Personalmangel ist der größte Engpass."},
+{"c": "C1", "w": "de aanleiding", "a": [], "d": "Anlass", "s": "De [aanleiding] voor de ruzie was onduidelijk.", "t": "Der Anlass für den Streit war unklar."},
+{"c": "C1", "w": "het beleid", "a": [], "d": "Politik (Maßnahmen), Strategie", "s": "De minister verdedigde het nieuwe [beleid].", "t": "Der Minister verteidigte die neue Politik."},
+{"c": "C1", "w": "de terughoudendheid", "a": [], "d": "Zurückhaltung", "s": "Hij reageerde met enige [terughoudendheid].", "t": "Er reagierte mit einer gewissen Zurückhaltung."},
+{"c": "C1", "w": "aankaarten", "a": [], "d": "zur Sprache bringen", "s": "Zij durfde het probleem niet [aan te kaarten].", "t": "Sie traute sich nicht, das Problem zur Sprache zu bringen."},
+{"c": "C1", "w": "bewerkstelligen", "a": [], "d": "bewerkstelligen, zustande bringen", "s": "Hoe gaan we die verandering [bewerkstelligen]?", "t": "Wie wollen wir diese Veränderung zustande bringen?"},
+{"c": "C1", "w": "nastreven", "a": [], "d": "anstreben, verfolgen (Ziel)", "s": "Je moet je eigen doelen [nastreven].", "t": "Du musst deine eigenen Ziele verfolgen."},
+{"c": "C1", "w": "onderschatten", "a": [], "d": "unterschätzen", "s": "Je moet de risico's niet [onderschatten].", "t": "Du darfst die Risiken nicht unterschätzen."},
+{"c": "C1", "w": "aantonen", "a": ["bewijzen"], "d": "nachweisen, belegen", "s": "Het onderzoek moet het verband [aantonen].", "t": "Die Untersuchung soll den Zusammenhang nachweisen."},
+{"c": "C1", "w": "waarborgen", "a": ["garanderen"], "d": "gewährleisten, sicherstellen", "s": "De wet moet de privacy [waarborgen].", "t": "Das Gesetz soll die Privatsphäre gewährleisten."},
+{"c": "C1", "w": "aansporen", "a": ["aanmoedigen"], "d": "anspornen, ermuntern", "s": "De trainer bleef de spelers [aansporen].", "t": "Der Trainer spornte die Spieler weiter an."},
+{"c": "C1", "w": "ter discussie stellen", "a": [], "d": "infrage stellen", "s": "Niemand durfde zijn gezag [ter discussie te stellen].", "t": "Niemand wagte, seine Autorität infrage zu stellen."},
+{"c": "C1", "w": "voor de hand liggen", "a": [], "d": "naheliegen", "s": "Die conclusie lijkt [voor de hand te liggen].", "t": "Diese Schlussfolgerung scheint nahezuliegen."},
+{"c": "C1", "w": "onmisbaar", "a": [], "d": "unentbehrlich", "s": "Goede vertalers zijn [onmisbaar].", "t": "Gute Übersetzer sind unentbehrlich."},
+{"c": "C1", "w": "veelzijdig", "a": [], "d": "vielseitig", "s": "Zij is een [veelzijdige] kunstenares.", "t": "Sie ist eine vielseitige Künstlerin."},
+{"c": "C1", "w": "onvermijdelijk", "a": [], "d": "unvermeidlich", "s": "Een conflict leek [onvermijdelijk].", "t": "Ein Konflikt schien unvermeidlich."},
+{"c": "C1", "w": "ingrijpend", "a": [], "d": "einschneidend, tiefgreifend", "s": "De reorganisatie heeft [ingrijpende] gevolgen.", "t": "Die Umstrukturierung hat tiefgreifende Folgen."},
+{"c": "C1", "w": "desalniettemin", "a": ["niettemin", "desondanks"], "d": "dennoch, nichtsdestotrotz", "s": "Het was duur; [desalniettemin] kochten zij het.", "t": "Es war teuer; dennoch kauften sie es."},
+{"c": "C1", "w": "naar aanleiding van", "a": [], "d": "anlässlich, bezugnehmend auf", "s": "Ik schrijf u [naar aanleiding van] uw advertentie.", "t": "Ich schreibe Ihnen bezüglich Ihrer Anzeige."},
+{"c": "C1", "w": "met betrekking tot", "a": ["betreffende"], "d": "in Bezug auf", "s": "Er zijn vragen [met betrekking tot] de veiligheid.", "t": "Es gibt Fragen in Bezug auf die Sicherheit."},
+{"c": "C1", "w": "ten koste van", "a": [], "d": "auf Kosten von", "s": "Dat gaat [ten koste van] de kwaliteit.", "t": "Das geht auf Kosten der Qualität."},
+{"c": "C2", "w": "de teneur", "a": [], "d": "Tenor, Grundton", "s": "De [teneur] van het rapport is somber.", "t": "Der Tenor des Berichts ist düster."},
+{"c": "C2", "w": "het euvel", "a": [], "d": "Übel, Missstand", "s": "Dit [euvel] is niet eenvoudig te verhelpen.", "t": "Dieses Übel ist nicht leicht zu beheben."},
+{"c": "C2", "w": "de rompslomp", "a": [], "d": "lästiger Aufwand, Papierkram", "s": "De administratieve [rompslomp] kost veel tijd.", "t": "Der bürokratische Aufwand kostet viel Zeit."},
+{"c": "C2", "w": "de schroom", "a": [], "d": "Scheu, Hemmung", "s": "Zonder [schroom] stelde zij haar vraag.", "t": "Ohne Scheu stellte sie ihre Frage."},
+{"c": "C2", "w": "het struikelblok", "a": [], "d": "Stolperstein, Hindernis", "s": "Het geld bleek het grootste [struikelblok].", "t": "Das Geld erwies sich als größter Stolperstein."},
+{"c": "C2", "w": "de weerslag", "a": [], "d": "Niederschlag, Auswirkung", "s": "De crisis heeft haar [weerslag] op de woningmarkt.", "t": "Die Krise wirkt sich auf den Wohnungsmarkt aus."},
+{"c": "C2", "w": "de willekeur", "a": [], "d": "Willkür", "s": "De burgers klaagden over [willekeur] van de politie.", "t": "Die Bürger beklagten Willkür der Polizei."},
+{"c": "C2", "w": "verloochenen", "a": [], "d": "verleugnen", "s": "Hij kan zijn afkomst niet [verloochenen].", "t": "Er kann seine Herkunft nicht verleugnen."},
+{"c": "C2", "w": "ontkrachten", "a": ["weerleggen"], "d": "entkräften, widerlegen", "s": "De advocaat wist het bewijs te [ontkrachten].", "t": "Der Anwalt konnte den Beweis entkräften."},
+{"c": "C2", "w": "ondermijnen", "a": [], "d": "untergraben, unterminieren", "s": "Zulke berichten [ondermijnen] het vertrouwen.", "t": "Solche Berichte untergraben das Vertrauen."},
+{"c": "C2", "w": "verdoezelen", "a": [], "d": "vertuschen, beschönigen", "s": "Het bedrijf probeerde de fout te [verdoezelen].", "t": "Das Unternehmen versuchte, den Fehler zu vertuschen."},
+{"c": "C2", "w": "bagatelliseren", "a": [], "d": "verharmlosen, herunterspielen", "s": "Je moet het probleem niet [bagatelliseren].", "t": "Du solltest das Problem nicht herunterspielen."},
+{"c": "C2", "w": "bestendigen", "a": [], "d": "festigen, fortbestehen lassen", "s": "Zulke regels [bestendigen] de ongelijkheid.", "t": "Solche Regeln lassen die Ungleichheit fortbestehen."},
+{"c": "C2", "w": "beknotten", "a": ["inperken"], "d": "einschränken, beschneiden", "s": "De wet dreigt onze vrijheid te [beknotten].", "t": "Das Gesetz droht unsere Freiheit zu beschneiden."},
+{"c": "C2", "w": "om de hete brij heen draaien", "a": [], "d": "um den heißen Brei herumreden", "s": "Je moet niet [om de hete brij heen draaien].", "t": "Du sollst nicht um den heißen Brei herumreden."},
+{"c": "C2", "w": "de spijker op de kop slaan", "a": [], "d": "den Nagel auf den Kopf treffen", "s": "Met die opmerking wist zij [de spijker op de kop te slaan].", "t": "Mit dieser Bemerkung traf sie den Nagel auf den Kopf."},
+{"c": "C2", "w": "iets door de vingers zien", "a": ["door de vingers zien"], "d": "ein Auge zudrücken", "s": "De leraar wilde het deze keer [door de vingers zien].", "t": "Der Lehrer wollte dieses Mal ein Auge zudrücken."},
+{"c": "C2", "w": "de knoop doorhakken", "a": [], "d": "eine (schwierige) Entscheidung treffen", "s": "Na lang twijfelen moesten we [de knoop doorhakken].", "t": "Nach langem Zögern mussten wir eine Entscheidung treffen."},
+{"c": "C2", "w": "vluchtig", "a": [], "d": "flüchtig", "s": "Zij wierp een [vluchtige] blik op de krant.", "t": "Sie warf einen flüchtigen Blick auf die Zeitung."},
+{"c": "C2", "w": "halsstarrig", "a": ["koppig"], "d": "halsstarrig, stur", "s": "Hij bleef [halsstarrig] weigeren.", "t": "Er weigerte sich weiterhin stur."},
+{"c": "C2", "w": "omslachtig", "a": [], "d": "umständlich", "s": "De procedure is nodeloos [omslachtig].", "t": "Das Verfahren ist unnötig umständlich."},
+{"c": "C2", "w": "schrijnend", "a": [], "d": "erschütternd, himmelschreiend", "s": "Het rapport beschrijft [schrijnende] gevallen van armoede.", "t": "Der Bericht beschreibt erschütternde Fälle von Armut."},
+{"c": "C2", "w": "klakkeloos", "a": [], "d": "unkritisch, gedankenlos", "s": "Neem zijn woorden niet [klakkeloos] over.", "t": "Übernimm seine Worte nicht unkritisch."},
+{"c": "C2", "w": "gaandeweg", "a": ["geleidelijk"], "d": "nach und nach", "s": "[Gaandeweg] begreep ik wat zij bedoelde.", "t": "Nach und nach begriff ich, was sie meinte."},
+{"c": "C2", "w": "te allen tijde", "a": [], "d": "jederzeit", "s": "U kunt uw toestemming [te allen tijde] intrekken.", "t": "Sie können Ihre Einwilligung jederzeit widerrufen."}]};
+</script>
+<script>
+{
+// ---------- Bereiche ----------
+const AREAS={
+ en:{n:'Englisch',sub:'Allgemein, C2',lang:'en-GB',ln:'Englisch',cat:'Themen'},
+ biz:{n:'Business Englisch',sub:'Wirtschaft',lang:'en-GB',ln:'Englisch',cat:'Themen'},
+ es:{n:'Spanisch',sub:'A1 bis C2',lang:'es-ES',ln:'Spanisch',cat:'Niveau',keys:'áéíóúüñ',levels:true},
+ nl:{n:'Niederländisch',sub:'A1 bis C2',lang:'nl-NL',ln:'Niederländisch',cat:'Niveau',keys:'ëïéö',levels:true}};
+const MODES={mc:['Auswählen','Wort → Deutsch'],type:['Eintippen','Deutsch → Wort'],cloze:['Lückensatz','Wort im Satz ergänzen'],card:['Karteikarte','Umdecken, selbst bewerten']};
+const BY={};
+for(const a in AREAS)for(const e of DATA[a]){e.area=a;e.id=a+':'+e.w;BY[e.id]=e;const m=e.s.match(/^(.*?)\[(.*?)\](.*)$/);e.pre=m[1];e.form=m[2];e.post=m[3]}
+
+// ---------- Speicher ----------
+const KEY='vokabel-trainer-v1';
+const fresh=()=>({v:1,area:'en',newPer:10,mode:'type',len:10,hint:true,auto:false,cats:{},cards:{},err:{},log:{}});
+let S=fresh();
+function clean(o){ // nur bekannte Felder und Wörter übernehmen
+  const r=fresh(),num=x=>typeof x==='number'&&isFinite(x);
+  if(AREAS[o.area])r.area=o.area;
+  if([5,10,15,20].includes(o.newPer))r.newPer=o.newPer;
+  if(MODES[o.mode])r.mode=o.mode;
+  if([10,20,40,0].includes(o.len))r.len=o.len;
+  r.hint=o.hint!==false;r.auto=o.auto===true;
+  for(const a in AREAS){const c=(o.cats||{})[a];if(Array.isArray(c))r.cats[a]=c.filter(x=>DATA[a].some(e=>e.c===x))}
+  for(const id in o.cards||{}){const c=o.cards[id];if(BY[id]&&c&&num(c.s)&&num(c.d)&&num(c.l)&&num(c.due)&&c.s>0)r.cards[id]={s:c.s,d:c.d,l:c.l,due:c.due,n:num(c.n)?c.n:1}}
+  for(const id in o.err||{})if(BY[id]&&num(o.err[id]))r.err[id]=o.err[id];
+  for(const k in o.log||{})if(/^[a-z]+:\d+$/.test(k)&&num(o.log[k]))r.log[k]=o.log[k];
+  return r}
+try{const j=localStorage.getItem(KEY);if(j)S=clean(JSON.parse(j))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+// ---------- FSRS-6, Standardparameter, Zielerinnerung 90 % ----------
+const W=[.212,1.2931,2.3065,8.2956,6.4133,.8334,3.0194,.001,1.8722,.1666,.796,1.4835,.0614,.2629,1.6483,.6014,1.8729,.5425,.0912,.0658,.1542];
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),FACT=Math.pow(.9,-1/W[20])-1;
+const d0=g=>W[4]-Math.exp((g-1)*W[5])+1;
+function fsrs(c,g,days){ // g: 1 falsch, 2 fast richtig, 3 richtig
+  if(!c)return{s:W[g-1],d:clamp(d0(g),1,10)};
+  const R=Math.pow(1+FACT*days/c.s,-W[20]);let s;
+  if(g===1)s=Math.min(c.s,W[11]*Math.pow(c.d,-W[12])*(Math.pow(c.s+1,W[13])-1)*Math.exp((1-R)*W[14]));
+  else s=c.s*(1+Math.exp(W[8])*(11-c.d)*Math.pow(c.s,-W[9])*(Math.exp((1-R)*W[10])-1)*(g===2?W[15]:1));
+  const nd=c.d-W[6]*(g-3)*(10-c.d)/9;
+  return{s:clamp(s,.001,36500),d:clamp(W[7]*d0(4)+(1-W[7])*nd,1,10)}}
+const today=()=>{const t=new Date();return Math.floor((t.getTime()-t.getTimezoneOffset()*6e4)/864e5)};
+function rate(e,g){
+  const t=today(),o=S.cards[e.id],r=fsrs(o,g,o?t-o.l:0);
+  if(!o){const k=e.area+':'+t;S.log[k]=(S.log[k]||0)+1;for(const x in S.log)if(+x.split(':')[1]<t-7)delete S.log[x]}
+  S.cards[e.id]={s:r.s,d:r.d,l:t,due:t+Math.max(1,Math.round(r.s)),n:(o?o.n:0)+1};save()}
+window.__fsrs=fsrs;
+
+// ---------- Hilfen ----------
+const $=i=>document.getElementById(i),A=()=>AREAS[S.area],L=()=>DATA[S.area];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const shuf=a=>{a=a.slice();for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let toastT;function toast(t){document.querySelector('.toast')?.remove();const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.append(d);clearTimeout(toastT);toastT=setTimeout(()=>d.remove(),4000)}
+const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const TTS='speechSynthesis' in window;if(TTS)speechSynthesis.getVoices();
+function say(e,txt,quiet){
+  if(!TTS){if(!quiet)toast('Dieser Browser kann nicht vorlesen.');return}
+  const a=AREAS[e.area],vs=speechSynthesis.getVoices(),nm=v=>v.lang.replace('_','-');
+  const v=vs.find(v=>nm(v)===a.lang)||vs.find(v=>nm(v).slice(0,2)===a.lang.slice(0,2));
+  if(vs.length&&!v){if(!quiet)toast('Auf diesem Gerät ist keine Stimme für '+a.ln+' installiert.');return}
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang=a.lang;if(v)u.voice=v;u.rate=.92;speechSynthesis.speak(u)}
+const full=e=>e.pre+e.form+e.post;
+const sentence=e=>`<div class="sent" lang="${AREAS[e.area].lang}">${esc(e.pre)}<mark>${esc(e.form)}</mark>${esc(e.post)}</div>`+(e.t?`<div class="tr">${esc(e.t)}</div>`:'');
+const sayBtn=(e,k,t)=>`<button class="say" data-say="${k}">${SPK}${t}</button>`;
+const bindSay=(root,e)=>root.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>say(e,b.dataset.say==='s'?full(e):e.w));
+
+// ---------- Antwort prüfen ----------
+const norm=s=>s.toLowerCase().replace(/[’`´]/g,"'").replace(/[¡!¿?.,;:"„“]/g,'').replace(/-/g,' ').replace(/\s+/g,' ').trim().replace(/^to /,'');
+const bare=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const ART=/^(el|la|los|las|de|het) /;
+function dist(a,b){const m=a.length,n=b.length,D=[...Array(m+1)].map((_,i)=>[i]);for(let j=0;j<=n;j++)D[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+(a[i-1]!==b[j-1]));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])D[i][j]=Math.min(D[i][j],D[i-2][j-2]+1)}return D[m][n]}
+const near=(a,b)=>dist(a,b)<=(b.length>=10?2:b.length>=5?1:0);
+function judge(e,txt,cloze){ // [Note, Hinweis]
+  const x=norm(txt);if(!x)return[1,''];
+  const words=[e.w,...e.a].map(norm),form=norm(e.form),art=e.area==='es'||e.area==='nl';
+  if(cloze){
+    const targets=form===words[0]?words:[form];
+    if(targets.includes(x))return[3,''];
+    if(targets.some(t=>bare(t)===bare(x)))return[2,'Achte auf die Akzente.'];
+    if(words.some(w=>w===x||art&&w.replace(ART,'')===x))return[2,'Das Wort passt. Achte auf die Form im Satz.'];
+    if(targets.some(t=>near(x,t)))return[2,'Achte auf Schreibweise und Form.'];
+    return[1,'']}
+  if(words.includes(x))return[3,''];
+  const hit=words.find(w=>bare(w)===bare(x));if(hit)return[2,'Achte auf die Akzente.'];
+  if(art){
+    const xa=x.match(ART),xs=x.replace(ART,'');
+    for(const w of words){const wa=w.match(ART),ws=w.replace(ART,'');if(!wa)continue;
+      const same=bare(ws)===bare(xs)||near(xs,ws);
+      if(same&&xa&&xa[1]!==wa[1])return[1,'Falscher Artikel: Es heißt „'+wa[1]+'“.'];
+      if(same&&!xa)return[2,'Lerne den Artikel mit: „'+wa[1]+'“.']}}
+  if(DATA[e.area].some(o=>o!==e&&norm(o.w)===x))return[1,'„'+txt.trim()+'“ ist ein anderes Wort aus der Liste.'];
+  if(words.some(w=>near(x,w)))return[2,'Achte auf die Schreibweise.'];
+  return[1,'']}
+window.__judge=(id,t,c)=>judge(BY[id],t,c);
+
+// ---------- Startseite ----------
+const show=id=>{for(const s of['sStart','sQuiz','sRes','sLex'])$(s).classList.toggle('hide',s!==id);if(TTS)speechSynthesis.cancel();scrollTo(0,0)};
+const cats=()=>[...new Set(L().map(e=>e.c))];
+const sel=()=>S.cats[S.area]||[];
+const inCat=e=>!sel().length||sel().includes(e.c);
+const due=()=>{const t=today();return L().filter(e=>S.cards[e.id]&&S.cards[e.id].due<=t).sort((a,b)=>S.cards[a.id].due-S.cards[b.id].due)};
+const unseen=()=>L().filter(e=>!S.cards[e.id]&&inCat(e));
+const newLeft=()=>Math.min(unseen().length,Math.max(0,S.newPer-(S.log[S.area+':'+today()]||0)));
+const errs=()=>L().filter(e=>S.err[e.id]);
+const seg=(id,items,cur,fn)=>{$(id).innerHTML=items.map(([v,b,s])=>`<button class="opt${v===cur?' on':''}" aria-pressed="${v===cur}"><b>${esc(b)}</b>${s?`<small>${esc(s)}</small>`:''}</button>`).join('');[...$(id).children].forEach((b,i)=>b.onclick=()=>{fn(items[i][0]);save();home()})};
+function chips(id,list,isOn,fn){$(id).innerHTML=list.map(([v,t])=>`<button class="chip${isOn(v)?' on':''}" aria-pressed="${isOn(v)}">${esc(t)}</button>`).join('');[...$(id).children].forEach((b,i)=>b.onclick=()=>fn(list[i][0]))}
+const wd=(n)=>n+' '+(n===1?'Wort':'Wörter');
+let extra=false;
+function home(){
+  seg('areaSel',Object.keys(AREAS).map(k=>[k,AREAS[k].n,AREAS[k].sub]),S.area,v=>S.area=v);
+  const D=due().length,N=newLeft();$('nDue').textContent=D;$('nNew').textContent=N;
+  extra=!D&&!N&&unseen().length>0;
+  $('learn').textContent=D||N?'Lernen starten':extra?'5 weitere neue Wörter lernen':'Für heute alles erledigt';$('learn').disabled=!D&&!N&&!extra;
+  const all=L().length,k=L().filter(e=>S.cards[e.id]),f=k.filter(e=>S.cards[e.id].s>=21).length;
+  $('m1').style.width=f/all*100+'%';$('m2').style.width=(k.length-f)/all*100+'%';
+  const nx=k.map(e=>S.cards[e.id].due).filter(x=>x>today()).sort((a,b)=>a-b)[0],dd=nx-today();
+  $('leg').innerHTML=`<b>${k.length}</b> von ${all} Wörtern begonnen, davon <b>${f}</b> gefestigt.`+(nx&&!D?` Nächste Wiederholung ${dd===1?'morgen':'in '+dd+' Tagen'}.`:'');
+  $('catH').textContent=A().cat;
+  chips('catSel',[['','Alle'+(A().levels?', ab A1':'')],...cats().map(c=>[c,c])],v=>v?sel().includes(v):!sel().length,v=>{const s=sel();S.cats[S.area]=!v?[]:s.includes(v)?s.filter(x=>x!==v):[...s,v];save();home()});
+  seg('newSel',[5,10,15,20].map(n=>[n,''+n]),S.newPer,v=>S.newPer=v);
+  seg('modeSel',Object.entries(MODES).map(([k,v])=>[k,...v]),S.mode,v=>S.mode=v);
+  seg('lenSel',[[10,'10'],[20,'20'],[40,'40'],[0,'Alle']],S.len,v=>S.len=v);
+  const E=errs().length;$('goErr').textContent='Meine Fehler üben ('+E+')';$('goErr').disabled=!E;
+  $('goLex').textContent='Alle '+all+' Wörter ansehen';
+  for(const[i,k]of[['tHint','hint'],['tAuto','auto']]){$(i).classList.toggle('on',S[k]);$(i).setAttribute('aria-pressed',S[k]);$(i).onclick=()=>{S[k]=!S[k];save();home()}}
+}
+
+// ---------- Runde ----------
+let Q=[],pos=0,plan=false,first={},cur=null,phase='',onEnter=null;
+function begin(q,p){Q=q;pos=0;plan=p;first={};show('sQuiz');step()}
+const kindFor=e=>['type','cloze','card'][S.cards[e.id].n%3===1?1:S.cards[e.id].n%3===2?0:2];
+$('learn').onclick=()=>{
+  const R=shuf(due().slice(0,40)).map(e=>({e,k:kindFor(e)})),pool=unseen(),N=(A().levels?pool:shuf(pool)).slice(0,extra?5:newLeft());
+  const blocks=[];for(let i=0;i<N.length;i+=4){const b=N.slice(i,i+4);blocks.push([...b.map(e=>({e,k:'intro'})),...shuf(b).map(e=>({e,k:'mc',soft:1})),...shuf(b).map(e=>({e,k:'type'}))])}
+  const q=[],per=Math.ceil(R.length/(blocks.length+1));q.push(...R.splice(0,per));
+  for(const b of blocks)q.push(...b,...R.splice(0,per));
+  begin([...q,...R],true)};
+$('free').onclick=()=>{const p=shuf(L().filter(inCat));begin((S.len?p.slice(0,S.len):p).map(e=>({e,k:S.mode})),false)};
+$('goErr').onclick=()=>begin(shuf(errs()).map(e=>({e,k:S.mode==='card'?'type':S.mode})),false);
+
+function step(){
+  onEnter=null;if(TTS)speechSynthesis.cancel();
+  if(pos>=Q.length)return result();
+  cur=Q[pos];$('prog').style.width=pos/Q.length*100+'%';$('cnt').textContent=pos+1+' / '+Q.length;
+  ({intro,mc,type,cloze:type,card})[cur.k](cur.e);scrollTo(0,0)}
+const next=()=>{pos++;step()};
+function done(g){ // nur die erste Antwort zählt für Plan und Ergebnis
+  const e=cur.e,id=e.id;
+  if(!cur.soft&&!(id in first)){first[id]=g;if(plan)rate(e,g)}
+  if(g===1){S.err[id]=2;const again={...cur,rep:1};Q.splice(Math.min(Q.length,pos+3+(Math.random()*3|0)),0,again)}
+  else if(S.err[id]&&!cur.soft){if(--S.err[id]<=0)delete S.err[id]}
+  save()}
+function feedback(e,g,note,box,undo){
+  const c=['','bad','mid','ok'][g],t=['','Nicht richtig','Fast richtig','Richtig'][g];
+  box.insertAdjacentHTML('beforeend',`<div class="fb ${c}" role="status"><b>${t}</b>${note?' '+esc(note):''}<div class="w" lang="${AREAS[e.area].lang}">${esc(e.w)}</div><div>${esc(e.d)}</div>${e.a.length?`<div class="tr">Auch möglich: ${esc(e.a.join(', '))}</div>`:''}${sentence(e)}${sayBtn(e,'w','Wort')} ${sayBtn(e,'s','Satz')}</div>${undo?'<button class="link" id="undo">Doch gewusst? Als richtig werten</button>':''}<button class="btn" id="next">Weiter</button>`);
+  bindSay(box,e);$('next').onclick=next;onEnter=next;
+  if(undo)$('undo').onclick=undo;
+  if(S.auto)say(e,e.w,true);
+  $('next').scrollIntoView({block:'nearest'})}
+
+function intro(e){
+  $('stage').innerHTML=`<div class="face"><div class="lbl">Neues Wort, ${esc(e.c)}</div><div class="big" lang="${A().lang}">${esc(e.w)}</div><div class="de">${esc(e.d)}</div>${e.a.length?`<div class="tr">Auch: ${esc(e.a.join(', '))}</div>`:''}${sentence(e)}${sayBtn(e,'w','Wort')} ${sayBtn(e,'s','Satz')}</div><button class="btn" id="next">Gemerkt, weiter</button>`;
+  bindSay($('stage'),e);$('next').onclick=next;onEnter=next;if(S.auto)say(e,e.w,true)}
+
+// Ablenker: gleiche Wortart, keine überlappende Bedeutung
+const toks=e=>(e.d.toLowerCase().match(/[a-zäöüß]{4,}/g)||[]);
+const pos1=e=>/^[A-ZÄÖÜ]/.test(e.d)?'N':/^to /.test(e.w)||/(ar|er|ir)(se)?( |$)/.test(e.w)&&e.area==='es'&&/n( |,|$)/.test(e.d)||e.area==='nl'&&/(en|gaan|staan|zien)$/.test(e.w)?'V':'A';
+function options(e){
+  const T=new Set(toks(e)),syn=[e.w,...e.a].map(norm),cand=shuf(L().filter(o=>o!==e&&!toks(o).some(t=>T.has(t))&&![o.w,...o.a].some(w=>syn.includes(norm(w)))));
+  const sc=o=>(pos1(o)===pos1(e)?0:2)+(o.c===e.c?0:1);cand.sort((a,b)=>sc(a)-sc(b));
+  const r=[];for(const o of cand){if(!r.some(x=>toks(x).some(t=>toks(o).includes(t))))r.push(o);if(r.length===3)break}
+  return shuf([e,...r])}
+function mc(e){
+  const O=options(e);
+  $('stage').innerHTML=`<div class="face"><div class="lbl">Was bedeutet das?</div><div class="big" lang="${A().lang}">${esc(e.w)}</div>${sayBtn(e,'w','Vorlesen')}</div><div class="answers">${O.map(o=>`<button class="ans">${esc(o.d)}</button>`).join('')}<button class="ans idk">Weiß ich nicht</button></div>`;
+  bindSay($('stage'),e);if(S.auto)say(e,e.w,true);
+  const B=[...$('stage').querySelectorAll('.ans')];
+  B.forEach((b,i)=>b.onclick=()=>{const ok=O[i]===e;B.forEach((x,j)=>{x.disabled=true;if(O[j]===e)x.classList.add('ok');else if(j===i&&i<O.length)x.classList.add('bad')});done(ok?3:1);feedback(e,ok?3:1,'',$('stage'))})}
+
+function type(e){
+  const cz=cur.k==='cloze',target=cz?e.form:e.w,plain=target.replace(/^to /,'').replace(cz?/^$/:ART,'');
+  const h=S.hint?`<div class="hint">Beginnt mit „${esc(plain[0])}“${plain.includes(' ')?', '+plain.split(' ').length+' Wörter':''}</div>`:'';
+  $('stage').innerHTML=(cz?`<div class="face"><div class="lbl">Ergänze die Lücke</div><div class="sent" lang="${A().lang}">${esc(e.pre)}<span class="gap">&nbsp;</span>${esc(e.post)}</div>${e.t?`<div class="tr">${esc(e.t)}</div>`:''}<div class="hint">Gesucht: <b>${esc(e.d)}</b></div>${h}</div>`
+   :`<div class="face"><div class="lbl">Wie heißt das auf ${A().ln}?</div><div class="big">${esc(e.d)}</div>${h}</div>`)
+   +`<input class="type" id="inp" lang="${A().lang}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-label="Antwort" placeholder="${cz?'Fehlendes Wort':A().levels&&ART.test(e.w)?'Mit Artikel eintippen':'Eintippen'}">${A().keys?`<div class="keys">${[...A().keys].map(k=>`<button>${k}</button>`).join('')}</div>`:''}<div class="row" id="acts"><button class="btn sec" id="skip">Weiß ich nicht</button><button class="btn" id="check">Prüfen</button></div>`;
+  const I=$('inp');I.focus({preventScroll:true});
+  document.querySelectorAll('.keys button').forEach(b=>{b.onmousedown=v=>v.preventDefault();b.onclick=()=>{const p=I.selectionStart??I.value.length;I.setRangeText(b.textContent,p,I.selectionEnd??p,'end');I.focus()}});
+  const fin=(g,n)=>{
+    const id=e.id,bak={c:S.cards[id]&&{...S.cards[id]},er:S.err[id],seen:id in first,log:S.log[e.area+':'+today()]},qb=Q.slice(),me=cur;
+    I.disabled=true;$('acts').remove();document.querySelector('.keys')?.remove();done(g);
+    feedback(e,g,n,$('stage'),g===1&&I.value.trim()?()=>{ // Wertung zurücknehmen und als richtig zählen
+      Q=qb;cur=me;if(bak.c)S.cards[id]=bak.c;else if(plan&&!bak.seen){delete S.cards[id];if(bak.log)S.log[e.area+':'+today()]=bak.log;else delete S.log[e.area+':'+today()]}
+      if(bak.er)S.err[id]=bak.er;else delete S.err[id];if(!bak.seen)delete first[id];done(3);next()}:null)};
+  $('check').onclick=onEnter=()=>{if(!I.value.trim()){I.focus();return}fin(...judge(e,I.value,cz))};
+  $('skip').onclick=()=>{I.value='';fin(1,'')}}
+
+function card(e){
+  $('stage').innerHTML=`<div class="face"><div class="lbl">Kennst du die Bedeutung?</div><div class="big" lang="${A().lang}">${esc(e.w)}</div>${sayBtn(e,'w','Vorlesen')}<div id="back"></div></div><button class="btn" id="flip">Umdecken</button>`;
+  bindSay($('stage'),e);if(S.auto)say(e,e.w,true);
+  $('flip').onclick=onEnter=()=>{onEnter=null;$('back').innerHTML=`<div class="de" style="margin-top:14px"><b>${esc(e.d)}</b></div>${sentence(e)}`;
+    $('flip').outerHTML='<div class="row"><button class="btn sec" id="no">Nicht gewusst</button><button class="btn" id="yes">Gewusst</button></div>';
+    $('no').onclick=()=>{done(1);next()};$('yes').onclick=()=>{done(3);next()}}}
+
+document.addEventListener('keydown',v=>{if(v.key==='Enter'&&onEnter&&!v.repeat&&!$('sQuiz').classList.contains('hide')&&v.target.tagName!=='BUTTON'){v.preventDefault();onEnter()}});
+
+const item=(e,x)=>`<div class="li"><div><b lang="${AREAS[e.area].lang}">${esc(e.w)}</b><p>${esc(e.d)}</p><small lang="${AREAS[e.area].lang}">${esc(full(e))}</small>${x?`<small>${esc(x)}</small>`:''}</div><button aria-label="${esc(e.w)} vorlesen">${SPK}</button></div>`;
+const fill=(id,l,x)=>{$(id).innerHTML=l.map(e=>item(e,x&&x(e))).join('');$(id).querySelectorAll('.li button').forEach((b,i)=>b.onclick=()=>say(l[i],l[i].w))};
+function result(){
+  const ids=Object.keys(first),ok=ids.filter(i=>first[i]>1).length,bad=ids.filter(i=>first[i]===1).map(i=>BY[i]);
+  if(!ids.length){home();return show('sStart')}
+  $('score').textContent=Math.round(ok/ids.length*100)+' %';$('scoreTxt').textContent=ok+' von '+wd(ids.length).replace('Wörter','Wörtern')+' beim ersten Versuch gewusst';
+  $('wrongH').classList.toggle('hide',!bad.length);$('redo').classList.toggle('hide',!bad.length);
+  $('redo').onclick=()=>begin(shuf(bad).map(e=>({e,k:'type'})),false);fill('wrongList',bad);show('sRes')}
+$('home').onclick=()=>{home();show('sStart')};
+$('quit').onclick=()=>{pos=Q.length;onEnter=null;result()};
+
+// ---------- Lexikon ----------
+let lexC='';
+function lex(){
+  $('lexTitle').textContent=A().n;chips('lexCat',[['','Alle'],...cats().map(c=>[c,c])],v=>v===lexC,v=>{lexC=v;lex()});
+  const q=bare(norm($('lexQ').value));
+  const l=L().filter(e=>(!lexC||e.c===lexC)&&(!q||bare(norm(e.w+' '+e.a.join(' ')+' '+e.d)).includes(q)));
+  fill('lexList',l,e=>{const c=S.cards[e.id],n=c?c.due-today():0;return e.c+' · '+(!c?'noch neu':n<=0?'heute fällig':n===1?'morgen fällig':'in '+n+' Tagen fällig')});
+  if(!l.length)$('lexList').innerHTML='<p class="sub">Kein Treffer. Versuch es mit weniger Buchstaben.</p>'}
+$('goLex').onclick=()=>{lexC='';$('lexQ').value='';lex();show('sLex')};$('lexQ').oninput=lex;$('lexBack').onclick=()=>{home();show('sStart')};
+
+// ---------- Sichern ----------
+$('exp').onclick=async()=>{const j=JSON.stringify(S);try{await navigator.clipboard.writeText(j);toast('Code kopiert.')}catch(e){$('code').value=j;$('code').select();toast('Code steht im Feld, bitte von Hand kopieren.')}};
+$('imp').onclick=()=>{try{const o=JSON.parse($('code').value);if(!o||!o.cards)throw 0;S=clean(o);save();$('code').value='';home();toast('Fortschritt eingespielt.')}catch(e){toast('Der Code ist unvollständig. Kopiere ihn bitte noch einmal ganz.')}};
+
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('sStart').classList.contains('hide'))home()});
+home();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
